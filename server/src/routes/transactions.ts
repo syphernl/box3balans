@@ -238,19 +238,22 @@ export async function transactionRoutes(app: FastifyInstance) {
           notes: z.string().max(2000).nullish(),
         })
         .parse(req.body);
-      const [row] = await db.transaction(async (trx) => {
-        if (patch.occurredAt) {
-          await trx
+      const row = found(
+        await db.transaction(async (trx) => {
+          if (patch.occurredAt) {
+            await trx
+              .update(transactions)
+              .set({ occurredAt: patch.occurredAt, updatedAt: new Date() })
+              .where(eq(transactions.transferGroup, before.transferGroup!));
+          }
+          return trx
             .update(transactions)
-            .set({ occurredAt: patch.occurredAt, updatedAt: new Date() })
-            .where(eq(transactions.transferGroup, before.transferGroup!));
-        }
-        return trx
-          .update(transactions)
-          .set({ ...patch, updatedAt: new Date() })
-          .where(eq(transactions.id, id))
-          .returning();
-      });
+            .set({ ...patch, updatedAt: new Date() })
+            .where(eq(transactions.id, id))
+            .returning();
+        }),
+        tr("Transaction"),
+      );
       await audit(db, "transaction", id, "update", before, row);
       return row;
     }
@@ -270,11 +273,14 @@ export async function transactionRoutes(app: FastifyInstance) {
     const fxRate = explicit ?? (changed ? await resolveFx(prices.fx, data.currency, data.occurredAt) : before.fxRate);
     // Keep settling in cash unless told otherwise; follow currency changes.
     const settleAssetId = await settleAsset(db, data.type, data.currency, settleCash ?? before.settleAssetId != null);
-    const [row] = await db
-      .update(transactions)
-      .set({ ...data, fxRate: String(fxRate), settleAssetId, updatedAt: new Date() })
-      .where(eq(transactions.id, id))
-      .returning();
+    const row = found(
+      await db
+        .update(transactions)
+        .set({ ...data, fxRate: String(fxRate), settleAssetId, updatedAt: new Date() })
+        .where(eq(transactions.id, id))
+        .returning(),
+      tr("Transaction"),
+    );
     await audit(db, "transaction", id, "update", before, row);
     return row;
   });
