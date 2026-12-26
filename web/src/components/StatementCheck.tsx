@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, post, type StatementCheck as Check, type StatementRow } from "../api";
+import {
+  get,
+  post,
+  type StatementCheck as Check,
+  type StatementRow,
+  type StoredTransaction,
+  type TransactionCreateBody,
+} from "../api";
 import { date, eurPrice, num } from "../format";
 import { useInvalidateAll } from "../queries";
 import { Alert, Button, Card, Spinner } from "./ui";
@@ -34,6 +41,8 @@ export function StatementCheckCard({
   });
 
   const adjust = async (c: Check, r: StatementRow) => {
+    // Offered only for a row with an asset; without one, there is nothing to record it for.
+    if (r.assetId == null) return;
     const diff = Number(r.difference);
     const p = {
       amount: shown(r, String(Math.abs(diff))),
@@ -52,7 +61,7 @@ export function StatementCheckCard({
       return;
     setError(undefined);
     try {
-      await post("/api/transactions", {
+      await post<StoredTransaction, TransactionCreateBody>("/api/transactions", {
         accountId,
         assetId: r.assetId,
         type: diff > 0 ? "deposit" : "withdrawal",

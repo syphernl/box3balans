@@ -30,12 +30,13 @@ const TX_TYPES = [
   "split",
 ] as const;
 
-const txBody = z
+// What each route takes. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const transactionCreateBody = z
   .object({
     accountId: z.number().int().positive(),
     assetId: z.number().int().positive(),
     type: z.enum(TX_TYPES),
-    occurredAt: z.coerce.date(),
+    occurredAt: z.coerce.date<string>(),
     quantity: decimalString.default("0"),
     price: decimalString.default("0"),
     currency: currencyCode.default("EUR"),
@@ -65,15 +66,23 @@ const txBody = z
     }
   });
 
-const transferBody = z.object({
+export const transferCreateBody = z.object({
   fromAccountId: z.number().int().positive(),
   toAccountId: z.number().int().positive(),
   assetId: z.number().int().positive(),
-  occurredAt: z.coerce.date(),
+  occurredAt: z.coerce.date<string>(),
   quantity: decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") }),
   // Quantity received may be lower than sent (network fee paid in the asset).
   receivedQuantity: decimalString.optional(),
   feeEur: decimalString.default("0"),
+  notes: z.string().max(2000).nullish(),
+});
+
+// Keep transfer legs consistent: only date, quantity, fee and notes are editable per leg.
+export const transferLegUpdateBody = z.object({
+  occurredAt: z.coerce.date<string>().optional(),
+  quantity: decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") }).optional(),
+  feeEur: decimalString.optional(),
   notes: z.string().max(2000).nullish(),
 });
 
@@ -182,7 +191,7 @@ export async function transactionRoutes(app: FastifyInstance) {
   });
 
   app.post("/", async (req) => {
-    const { settleCash, ...data } = txBody.parse(req.body);
+    const { settleCash, ...data } = transactionCreateBody.parse(req.body);
     if (data.type === "transfer_in" || data.type === "transfer_out") {
       throw new HttpError(400, tr("Use /api/transactions/transfer to record transfers"));
     }
@@ -198,7 +207,7 @@ export async function transactionRoutes(app: FastifyInstance) {
   });
 
   app.post("/transfer", async (req) => {
-    const t = transferBody.parse(req.body);
+    const t = transferCreateBody.parse(req.body);
     if (t.fromAccountId === t.toAccountId) throw new HttpError(400, tr("Choose two different accounts"));
     await assertRefs(db, t.fromAccountId, t.assetId);
     await assertRefs(db, t.toAccountId, t.assetId);
@@ -234,15 +243,7 @@ export async function transactionRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(req.params);
     const before = found(await db.select().from(transactions).where(eq(transactions.id, id)), tr("Transaction"));
     if (before.transferGroup) {
-      // Keep transfer legs consistent: only date, quantity, fee and notes are editable per leg.
-      const patch = z
-        .object({
-          occurredAt: z.coerce.date().optional(),
-          quantity: decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") }).optional(),
-          feeEur: decimalString.optional(),
-          notes: z.string().max(2000).nullish(),
-        })
-        .parse(req.body);
+      const patch = transferLegUpdateBody.parse(req.body);
       const row = found(
         await db.transaction(async (trx) => {
           if (patch.occurredAt) {
@@ -262,7 +263,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       await audit(db, "transaction", id, "update", before, row);
       return sends<Contract.StoredTransaction>()(stored(row));
     }
-    const { settleCash, ...data } = txBody.parse({
+    const { settleCash, ...data } = transactionCreateBody.parse({
       ...before,
       ...(req.body as object),
       occurredAt: (req.body as { occurredAt?: unknown })?.occurredAt ?? before.occurredAt,

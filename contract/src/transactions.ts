@@ -65,3 +65,74 @@ export interface TransactionDeleted {
   /** How many were deleted: a leg of a transfer goes together with the other leg. */
   deleted: number;
 }
+
+// What the requests carry. The server checks each with zod; a type test keeps the schema and the type
+// here equal (server/test/contract.test.ts). Amounts and quantities are not negative, as a string or a
+// number; a decimal comma works too.
+
+/** Adding a transaction (POST /api/transactions). */
+export interface TransactionCreateBody {
+  accountId: number;
+  assetId: number;
+  /** Not a transfer: that has a route of its own (TransferCreateBody). */
+  type: TxType;
+  /** When it took place (ISO 8601), at most a day ahead. */
+  occurredAt: string;
+  /** More than 0, except for a dividend; for a split, new shares per old share. Left out when adding: 0. */
+  quantity?: string | number;
+  /** Per unit, in `currency`. Left out when adding: 0. */
+  price?: string | number;
+  /** Left out when adding: EUR. */
+  currency?: string;
+  /** EUR per unit of `currency`. Left out when adding: the ECB rate of that day (1 for EUR). */
+  fxRate?: string | number;
+  /** Left out when adding: 0. */
+  feeEur?: string | number;
+  /** A dividend's gross amount in `currency`, more than 0. Left out when adding: 0. */
+  amount?: string | number;
+  /** The tax withheld on a dividend, in `currency`. Left out when adding: 0. */
+  taxWithheld?: string | number;
+  /** At most 2000 characters. */
+  notes?: string | null;
+  /** For a buy, sell or dividend: book its cash side against the account's cash in `currency` too. */
+  settleCash?: boolean;
+}
+
+/**
+ * Changing a transaction (PUT /api/transactions/:id): the fields given change, the others stay as they
+ * are. Without fxRate, the rate is looked up again when the currency or date changes; without
+ * settleCash, it stays settled in cash or not. A leg of a transfer takes a TransferLegUpdateBody.
+ */
+export type TransactionUpdateBody = Partial<TransactionCreateBody>;
+
+/** Recording a transfer between two accounts (POST /api/transactions/transfer): a leg out and a leg in. */
+export interface TransferCreateBody {
+  fromAccountId: number;
+  /** Another account than fromAccountId. */
+  toAccountId: number;
+  assetId: number;
+  /** When it took place (ISO 8601). */
+  occurredAt: string;
+  /** What was sent, more than 0. */
+  quantity: string | number;
+  /** What arrived, if less (a network fee paid in the asset). Left out: quantity. */
+  receivedQuantity?: string | number;
+  /** On the leg out. Left out: 0. */
+  feeEur?: string | number;
+  /** At most 2000 characters; both legs get them. */
+  notes?: string | null;
+}
+
+/**
+ * Changing a leg of a transfer (PUT /api/transactions/:id): only these fields; the others stay as they
+ * are. A new date moves both legs.
+ */
+export interface TransferLegUpdateBody {
+  /** ISO 8601. */
+  occurredAt?: string;
+  /** More than 0. */
+  quantity?: string | number;
+  feeEur?: string | number;
+  /** At most 2000 characters. */
+  notes?: string | null;
+}

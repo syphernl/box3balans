@@ -11,6 +11,7 @@ import type * as Accounts from "../src/routes/accounts.js";
 import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
+import type * as Transactions from "../src/routes/transactions.js";
 
 // The contract's types against the server's own (ADR 0014). Checked by `npm run typecheck`: running
 // these tests only shows that they compile. Each comparison goes both ways, so a word added on one
@@ -71,5 +72,11 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Assets.assetCreateBody>>().toEqualTypeOf<Contract.AssetCreateBody>();
     expectTypeOf<z.input<typeof Assets.assetUpdateBody>>().toEqualTypeOf<Contract.AssetUpdateBody>();
     expectTypeOf<z.input<typeof Assets.assetPriceBody>>().toEqualTypeOf<Contract.AssetPriceBody>();
+  });
+
+  it("transactions", () => {
+    expectTypeOf<z.input<typeof Transactions.transactionCreateBody>>().toEqualTypeOf<Contract.TransactionCreateBody>();
+    expectTypeOf<z.input<typeof Transactions.transferCreateBody>>().toEqualTypeOf<Contract.TransferCreateBody>();
+    expectTypeOf<z.input<typeof Transactions.transferLegUpdateBody>>().toEqualTypeOf<Contract.TransferLegUpdateBody>();
   });
 });

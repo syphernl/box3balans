@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { post, type Mismatch } from "../api";
+import { post, type Mismatch, type StoredTransaction, type TransactionCreateBody } from "../api";
 import { num, todayIso } from "../format";
 import { useAssets, useInvalidateAll } from "../queries";
 import { Alert, Button } from "./ui";
@@ -49,7 +49,7 @@ export function Mismatches({
       return;
     try {
       const cash = asset.assetClass === "cash";
-      await post("/api/transactions", {
+      await post<StoredTransaction, TransactionCreateBody>("/api/transactions", {
         accountId: accountId,
         assetId: m.assetId,
         type: diff > 0 ? "deposit" : "withdrawal",

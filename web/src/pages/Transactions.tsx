@@ -1,7 +1,21 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { del, get, post, put, type Asset, type Transaction, type TransactionList, type TxType } from "../api";
+import {
+  del,
+  get,
+  post,
+  put,
+  type Asset,
+  type StoredTransaction,
+  type Transaction,
+  type TransactionCreateBody,
+  type TransactionList,
+  type TransactionUpdateBody,
+  type TransferCreateBody,
+  type TransferLegUpdateBody,
+  type TxType,
+} from "../api";
 import {
   type Described,
   Alert,
@@ -369,14 +383,16 @@ export function TxModal({
       tx && f.day === toLocalInput(tx.occurredAt) ? tx.occurredAt : new Date(`${f.day}T12:00:00`).toISOString();
     try {
       if (isTransfer) {
-        await put(`/api/transactions/${tx.id}`, {
+        await put<StoredTransaction, TransferLegUpdateBody>(`/api/transactions/${tx.id}`, {
           occurredAt,
           quantity: toApiNumber(f.quantity, t("Quantity")),
           feeEur: toApiNumber(f.feeEur, t("Fee")) || "0",
           notes: f.notes || null,
         });
       } else {
-        const body = {
+        // Each field written out, so its name is checked (a conditional spread's aren't); undefined where
+        // it doesn't apply, which JSON leaves out.
+        const body: TransactionCreateBody = {
           type: f.type,
           accountId: Number(f.accountId),
           assetId: Number(f.assetId),
@@ -384,15 +400,15 @@ export function TxModal({
           quantity: kind === "dividend" ? "0" : toApiNumber(f.quantity, t("Quantity")),
           price: usesPrice ? toApiNumber(f.price, t("Price")) || "0" : "0",
           currency: usesCurrency ? f.currency : "EUR",
-          ...(usesCurrency && f.currency !== "EUR" && f.fxRate ? { fxRate: toApiNumber(f.fxRate, t("FX rate")) } : {}),
+          fxRate: usesCurrency && f.currency !== "EUR" && f.fxRate ? toApiNumber(f.fxRate, t("FX rate")) : undefined,
           feeEur: usesFee ? toApiNumber(f.feeEur, t("Fee")) || "0" : "0",
           amount: kind === "dividend" ? toApiNumber(f.amount, t("Gross amount")) : "0",
           taxWithheld: kind === "dividend" ? toApiNumber(f.taxWithheld, t("Tax withheld")) || "0" : "0",
           settleCash: settles && settleCash,
           notes: f.notes || null,
         };
-        if (tx) await put(`/api/transactions/${tx.id}`, body);
-        else await post("/api/transactions", body);
+        if (tx) await put<StoredTransaction, TransactionUpdateBody>(`/api/transactions/${tx.id}`, body);
+        else await post<StoredTransaction, TransactionCreateBody>("/api/transactions", body);
       }
       await invalidate();
       onClose();
@@ -742,13 +758,13 @@ function TransferModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(undefined);
     try {
-      await post("/api/transactions/transfer", {
+      await post<StoredTransaction[], TransferCreateBody>("/api/transactions/transfer", {
         fromAccountId: Number(f.fromAccountId),
         toAccountId: Number(f.toAccountId),
         assetId: Number(f.assetId),
         occurredAt: new Date(`${f.day}T12:00:00`).toISOString(),
         quantity: toApiNumber(f.quantity, t("Quantity sent")),
-        ...(f.receivedQuantity ? { receivedQuantity: toApiNumber(f.receivedQuantity, t("Quantity received")) } : {}),
+        receivedQuantity: f.receivedQuantity ? toApiNumber(f.receivedQuantity, t("Quantity received")) : undefined,
         feeEur: toApiNumber(f.feeEur, t("Fee")) || "0",
         notes: f.notes || null,
       });
