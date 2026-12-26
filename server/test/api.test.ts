@@ -347,8 +347,6 @@ describe("portfolio flow", () => {
     expect(list.find((x) => x.id === b.id).txCount).toBe(3);
   });
 
-  // So the web app has one shape of account: with how many transactions and items it has, and its
-  // latest value per year.
   // So the web app has one shape of asset: with its latest price, and what a swapped coin is valued as.
   it("answers an asset added or changed as the list shows it", async () => {
     t = await createTestApp();
@@ -370,6 +368,8 @@ describe("portfolio flow", () => {
     expect(changed).toEqual(await listed(added.id));
   });
 
+  // So the web app has one shape of account: with how many transactions and items it has, and its
+  // latest value per year.
   it("answers an account added or changed as the list shows it", async () => {
     t = await createTestApp();
     const added = json(

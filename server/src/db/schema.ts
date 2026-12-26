@@ -191,7 +191,7 @@ export const assets = pgTable(
     // Currency the provider quotes the price in (after normalisation, e.g. GBp -> GBP).
     currency: text("currency").notNull().default("EUR"),
     priceSource: priceSource("price_source").notNull(),
-    // Provider-specific id: Yahoo ticker, CoinGecko id, metal code (XAU), currency code.
+    // Provider-specific id: Yahoo ticker, CoinGecko id, Bitvavo market (BTC-EUR), metal code (XAU), currency code.
     priceRef: text("price_ref"),
     // Unit a quantity of this asset is counted in; metals are tracked in grams.
     unit: text("unit").notNull().default("unit"),

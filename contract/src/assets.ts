@@ -2,17 +2,20 @@
 
 import type { AssetClass } from "./common.js";
 
-/** An asset's latest price, as its price feed last gave it. */
+/** An asset's latest price: from its price feed, set by hand, or for a swapped coin from its successor. */
 export interface LatestPrice {
   /** In `currency`. */
   price: string;
   currency: string;
   priceEur: string;
-  /** The change over the last 24 hours in percent, where the feed gives one. */
+  /**
+   * The change in percent: over 24 hours where the feed gives one, else since the last earlier close;
+   * null if there is none.
+   */
   changePct24h: string | null;
-  /** The feed it came from. */
+  /** Where it came from: a feed ("yahoo", "ecb", …), "manual" when set by hand, "migration" for a swapped coin. */
   source: string;
-  /** When it was fetched (ISO 8601). */
+  /** When it was fetched or set (ISO 8601). */
   fetchedAt: string;
 }
 
@@ -28,9 +31,12 @@ export interface Asset {
   symbol: string;
   isin: string | null;
   currency: string;
-  /** Where its price comes from; "manual" when you set it yourself. */
+  /** Where its price comes from; "manual" when you set it yourself, and for a swapped coin (swappedFor). */
   priceSource: "yahoo" | "coingecko" | "bitvavo" | "metal" | "fx" | "manual";
-  /** What its price feed knows it by: a Yahoo ticker, a CoinGecko id, a metal code (XAU) or a currency. */
+  /**
+   * What its price feed knows it by: a Yahoo ticker, a CoinGecko id, a Bitvavo market (BTC-EUR), a metal
+   * code (XAU) or a currency.
+   */
   priceRef: string | null;
   /** What a quantity of it is counted in; metals in grams. */
   unit: string;
@@ -57,7 +63,7 @@ export interface AssetCandidate {
 // What the requests carry. The server checks each with zod; a type test keeps the schema and the type
 // here equal (server/test/contract.test.ts).
 
-/** Adding an asset (POST /api/assets). One with a price feed gets its price straight away. */
+/** Adding an asset (POST /api/assets). One with a price feed is priced right away, if the feed answers. */
 export interface AssetCreateBody {
   assetClass: AssetClass;
   name: string;
@@ -65,14 +71,15 @@ export interface AssetCreateBody {
   isin?: string | null;
   /** "fx" for cash in a currency, valued at its exchange rate; "manual" to set its price yourself. */
   priceSource: "yahoo" | "coingecko" | "fx" | "manual";
-  /** The Yahoo ticker or CoinGecko id, which those need. */
+  /** The Yahoo ticker or CoinGecko id, which those need; "fx" uses the currency. */
   priceRef?: string | null;
-  /** Left out: EUR. A Yahoo ticker gets the currency Yahoo quotes it in. */
+  /** Left out: EUR. A Yahoo ticker gets the currency Yahoo quotes it in, a CoinGecko id EUR. */
   currency?: string;
-  /** Left out: "unit"; cash is counted in its currency. */
+  /** Left out: "unit". With "fx", the currency. */
   unit?: string;
-  /** For a token: the chain it's on, and its contract there. */
+  /** For a token: the chain it's on. */
   chain?: string | null;
+  /** For a token: its contract on that chain. */
   contract?: string | null;
 }
 

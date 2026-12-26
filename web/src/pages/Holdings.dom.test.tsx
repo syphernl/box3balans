@@ -16,7 +16,7 @@ afterEach(() => {
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
-/** The answer to adding an asset: the asset as the list has it, here without a price yet. */
+/** The answer to adding an asset: an Asset made from what the page sent (the server fills in more, such as a price). */
 const added = (id: number) =>
   reply<Asset, AssetCreateBody>((b) => ({
     id,
