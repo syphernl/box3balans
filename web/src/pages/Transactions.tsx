@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { del, get, post, put, type Asset, type Transaction, type TxType } from "../api";
+import { del, get, post, put, type Asset, type Transaction, type TransactionList, type TxType } from "../api";
 import {
   type Described,
   Alert,
@@ -77,7 +77,7 @@ export function TransactionsPage() {
   for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
   const list = useQuery({
     queryKey: ["transactions", params.toString()],
-    queryFn: () => get<{ total: number; items: Transaction[] }>(`/api/transactions?${params}`),
+    queryFn: () => get<TransactionList>(`/api/transactions?${params}`),
   });
 
   const setFilter = (k: keyof typeof filters, v: string) => {

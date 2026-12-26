@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
@@ -8,6 +9,7 @@ import { settlesInCash, type TxType } from "../domain/ledger.js";
 import { audit } from "../lib/audit.js";
 import { D, str } from "../lib/decimal.js";
 import { found, HttpError } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { currencyCode, decimalString, idParam, isoDay } from "../lib/validation.js";
 import type { FxService } from "../prices/fx.js";
 import { AssetResolver } from "../sync/assets.js";
@@ -113,6 +115,9 @@ async function settleAsset(
   return (await new AssetResolver(db).resolve({ kind: "fiat", currency })).id;
 }
 
+/** A transaction as the routes send it: when it took place as a string (ISO 8601), as the contract has it. */
+const stored = (row: typeof transactions.$inferSelect) => ({ ...row, occurredAt: row.occurredAt.toISOString() });
+
 async function assertRefs(db: DB, accountId: number, assetId: number) {
   const [acc] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId));
   if (!acc) throw new HttpError(400, tr("Unknown account"));
@@ -164,16 +169,16 @@ export async function transactionRoutes(app: FastifyInstance) {
       .innerJoin(assets, eq(assets.id, transactions.assetId))
       .innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .where(where);
-    return {
+    return sends<Contract.TransactionList>()({
       total: count?.n ?? 0,
       items: rows.map((r) => ({
-        ...r.tx,
+        ...stored(r.tx),
         assetName: r.assetName,
         assetSymbol: r.assetSymbol,
         assetClass: r.assetClass,
         accountName: r.accountName,
       })),
-    };
+    });
   });
 
   app.post("/", async (req) => {
@@ -189,7 +194,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       .values({ ...data, fxRate, settleAssetId, source: "manual" })
       .returning();
     await audit(db, "transaction", row!.id, "create", null, row);
-    return row;
+    return sends<Contract.StoredTransaction>()(stored(row!));
   });
 
   app.post("/transfer", async (req) => {
@@ -222,7 +227,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       return [out[0]!, inn[0]!];
     });
     for (const r of rows) await audit(db, "transaction", r.id, "create", null, r);
-    return rows;
+    return sends<Contract.StoredTransaction[]>()(rows.map(stored));
   });
 
   app.put("/:id", async (req) => {
@@ -255,7 +260,7 @@ export async function transactionRoutes(app: FastifyInstance) {
         tr("Transaction"),
       );
       await audit(db, "transaction", id, "update", before, row);
-      return row;
+      return sends<Contract.StoredTransaction>()(stored(row));
     }
     const { settleCash, ...data } = txBody.parse({
       ...before,
@@ -282,7 +287,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       tr("Transaction"),
     );
     await audit(db, "transaction", id, "update", before, row);
-    return row;
+    return sends<Contract.StoredTransaction>()(stored(row));
   });
 
   // Undoes a transfer (typically a wrong auto-match): both legs become a plain withdrawal and
@@ -310,7 +315,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       }
     });
     for (const leg of legs) await audit(db, "transaction", leg.id, "update", leg, { unlinked: true });
-    return { ok: true, unlinked: legs.length };
+    return sends<Contract.TransferUnlinked>()({ ok: true, unlinked: legs.length });
   });
 
   app.delete("/:id", async (req) => {
@@ -333,6 +338,6 @@ export async function transactionRoutes(app: FastifyInstance) {
       }
     });
     for (const v of victims) await audit(db, "transaction", v.id, "delete", v, null);
-    return { ok: true, deleted: victims.length };
+    return sends<Contract.TransactionDeleted>()({ ok: true, deleted: victims.length });
   });
 }

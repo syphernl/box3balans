@@ -113,6 +113,11 @@ export type {
   RecoveryCodesRenewBody,
   SetupBody,
   SignedIn,
+  StoredTransaction,
+  Transaction,
+  TransactionDeleted,
+  TransactionList,
+  TransferUnlinked,
   TwoFactorDisableBody,
   TwoFactorEnableBody,
   TwoFactorSetup,
@@ -122,30 +127,6 @@ export type {
   YearStatementBody,
   YearStatementContributionBody,
 } from "@box3balans/contract";
-
-export interface Transaction {
-  id: number;
-  accountId: number;
-  assetId: number;
-  type: TxType;
-  occurredAt: string;
-  quantity: string;
-  price: string;
-  currency: string;
-  fxRate: string;
-  feeEur: string;
-  amount: string;
-  taxWithheld: string;
-  transferGroup: string | null;
-  settleAssetId: number | null;
-  externalId: string | null;
-  source: "manual" | "csv" | "api" | "chain";
-  notes: string | null;
-  assetName: string;
-  assetSymbol: string;
-  assetClass: AssetClass;
-  accountName: string;
-}
 
 export interface Holding {
   key: string;
