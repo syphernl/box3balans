@@ -197,7 +197,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(req.params);
     const before = found(await db.select().from(accounts).where(eq(accounts.id, id)), tr("Account"));
     const data = await checked(accountUpdateBody.parse(req.body), before);
-    const [row] = await db.update(accounts).set(data).where(eq(accounts.id, id)).returning();
+    const row = found(await db.update(accounts).set(data).where(eq(accounts.id, id)).returning(), tr("Account"));
     await audit(db, "account", id, "update", before, row);
     return sends<Contract.Account>()(found(await listed(eq(accounts.id, id)), tr("Account")));
   });
