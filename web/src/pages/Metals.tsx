@@ -1,7 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { del, get, post, put, type Account, type AccountCreateBody, type MetalItem, type MetalProduct } from "../api";
+import {
+  del,
+  get,
+  post,
+  put,
+  type Account,
+  type AccountCreateBody,
+  type MetalItem,
+  type MetalItemCreateBody,
+  type MetalItemUpdateBody,
+  type MetalProduct,
+  type StoredMetalItem,
+} from "../api";
 import { PhotoStrip, photoUrl } from "../components/Photos";
 import { RefreshButton } from "../components/RefreshButton";
 import {
@@ -298,7 +310,7 @@ function ItemModal({ item, onClose }: { item: MetalItem | null; onClose: () => v
         // A retry after a failed save uses this place instead of creating another.
         set("accountId")(String(created.id));
       }
-      const body = {
+      const body: MetalItemCreateBody = {
         accountId: placeId,
         metal: f.metal,
         product: f.product,
@@ -307,17 +319,18 @@ function ItemModal({ item, onClose }: { item: MetalItem | null; onClose: () => v
         quantity: Number(f.quantity),
         purchaseDate: f.purchaseDate,
         purchasePriceEur: toApiNumber(f.purchasePriceEur, t("Price paid")),
-        // Empty means "derive from stored spot history" on the server.
-        ...(f.spotValueAtPurchaseEur
-          ? { spotValueAtPurchaseEur: toApiNumber(f.spotValueAtPurchaseEur, t("Spot value")) }
-          : {}),
+        // Empty means "derive from stored spot history" on the server: left out (undefined), which JSON
+        // doesn't send, so a change keeps it or looks it up again.
+        spotValueAtPurchaseEur: f.spotValueAtPurchaseEur
+          ? toApiNumber(f.spotValueAtPurchaseEur, t("Spot value"))
+          : undefined,
         dealer: f.dealer || null,
         notes: f.notes || null,
         soldDate: selling && f.soldDate ? f.soldDate : null,
         salePriceEur: selling && f.salePriceEur ? toApiNumber(f.salePriceEur, t("Sale proceeds")) : null,
       };
-      if (item) await put(`/api/metals/items/${item.id}`, body);
-      else await post("/api/metals/items", body);
+      if (item) await put<StoredMetalItem, MetalItemUpdateBody>(`/api/metals/items/${item.id}`, body);
+      else await post<StoredMetalItem, MetalItemCreateBody>("/api/metals/items", body);
       await invalidate();
       onClose();
     } catch (err) {

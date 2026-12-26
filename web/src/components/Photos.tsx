@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { del, post } from "../api";
+import { del, post, type MetalPhotoAdded, type MetalPhotoBody } from "../api";
 import { Alert, cx } from "./ui";
 import { t } from "../i18n";
 
@@ -9,7 +9,7 @@ const MAX_SIDE = 1600;
  * Downscales a photo to at most 1600 px and re-encodes it as JPEG. Re-encoding also drops the
  * metadata (camera, GPS location) a phone puts in its photos.
  */
-async function prepare(file: File): Promise<{ mime: string; data: string }> {
+async function prepare(file: File): Promise<MetalPhotoBody> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -54,7 +54,8 @@ export function PhotoStrip({
     setBusy(true);
     setError(undefined);
     try {
-      for (const f of [...files]) await post(`/api/metals/items/${itemId}/photos`, await prepare(f));
+      for (const f of [...files])
+        await post<MetalPhotoAdded, MetalPhotoBody>(`/api/metals/items/${itemId}/photos`, await prepare(f));
     } catch (err) {
       setError((err as Error).message);
     } finally {

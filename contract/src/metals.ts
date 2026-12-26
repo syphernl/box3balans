@@ -48,7 +48,7 @@ export interface StoredMetalItem {
   spotValueAtPurchaseEur: string | null;
   dealer: string | null;
   notes: string | null;
-  /** Sold: the day and the proceeds, both or neither. */
+  /** Sold: the day, and the proceeds for all pieces. */
   soldDate: string | null;
   salePriceEur: string | null;
 }
@@ -109,4 +109,46 @@ export interface MetalsOverview {
 /** A photo added to an item (POST /api/metals/items/:id/photos): its id. */
 export interface MetalPhotoAdded {
   id: number;
+}
+
+// What the requests carry. The server checks each with zod; a type test keeps the schema and the type
+// here equal (server/test/contract.test.ts).
+
+/** Adding a physical item (POST /api/metals/items). Amounts and weights take a decimal comma too. */
+export interface MetalItemCreateBody {
+  /** An account that exists; the page makes one of the kind "physical" for a new place. */
+  accountId: number;
+  metal: MetalName;
+  product: string;
+  /** Per piece, in grams; above 0. */
+  grossWeightG: string | number;
+  /** Above 0, at most 1. */
+  purity: string | number;
+  /** Left out: 1. */
+  quantity?: number;
+  /** YYYY-MM-DD. */
+  purchaseDate: string;
+  purchasePriceEur: string | number;
+  /** Left out or null: from the price history of the purchase day, if there is one. */
+  spotValueAtPurchaseEur?: string | number | null;
+  dealer?: string | null;
+  notes?: string | null;
+  soldDate?: string | null;
+  salePriceEur?: string | number | null;
+}
+
+/**
+ * Changing an item (PUT /api/metals/items/:id): the fields given change, the others stay as they are;
+ * the result is checked as when adding. The sale's day and proceeds must then be both given or both
+ * null. spotValueAtPurchaseEur left out is looked up again when the purchase changed (its day, weight,
+ * purity or quantity), and kept otherwise; null clears it.
+ */
+export type MetalItemUpdateBody = Partial<MetalItemCreateBody>;
+
+/** A photo of an item (POST /api/metals/items/:id/photos): at most 4 MB, at most 8 per item. */
+export interface MetalPhotoBody {
+  /** It must be what the image's first bytes say. */
+  mime: "image/jpeg" | "image/png" | "image/webp";
+  /** The image, base64. */
+  data: string;
 }

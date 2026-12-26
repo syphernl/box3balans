@@ -11,6 +11,7 @@ import type * as Accounts from "../src/routes/accounts.js";
 import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
+import type * as Metals from "../src/routes/metals.js";
 import type * as Transactions from "../src/routes/transactions.js";
 
 // The contract's types against the server's own (ADR 0014). Checked by `npm run typecheck`: running
@@ -83,5 +84,13 @@ describe("what the requests carry", () => {
     expectTypeOf<
       Partial<z.input<typeof Transactions.transactionCreateBody>>
     >().toEqualTypeOf<Contract.TransactionUpdateBody>();
+  });
+
+  it("metals", () => {
+    expectTypeOf<z.input<typeof Metals.metalItemCreateBody>>().toEqualTypeOf<Contract.MetalItemCreateBody>();
+    expectTypeOf<z.input<typeof Metals.metalPhotoBody>>().toEqualTypeOf<Contract.MetalPhotoBody>();
+    // Changing one has no schema of its own: the route checks the stored item with the body over it
+    // against the adding schema.
+    expectTypeOf<Partial<z.input<typeof Metals.metalItemCreateBody>>>().toEqualTypeOf<Contract.MetalItemUpdateBody>();
   });
 });

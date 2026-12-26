@@ -17,7 +17,8 @@ import { tr } from "../i18n/index.js";
 const METALS = ["gold", "silver", "platinum", "palladium"] as const;
 type MetalName = (typeof METALS)[number];
 
-const itemBody = z.object({
+// What each route takes. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const metalItemCreateBody = z.object({
   accountId: z.number().int().positive(),
   metal: z.enum(METALS),
   product: z.string().trim().min(1).max(200),
@@ -39,7 +40,7 @@ const MAX_PHOTOS = 8;
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
-const photoBody = z.object({
+export const metalPhotoBody = z.object({
   mime: z.enum(PHOTO_TYPES),
   data: z
     .string()
@@ -243,7 +244,7 @@ export async function metalRoutes(app: FastifyInstance) {
     });
   });
 
-  const withSpotAtPurchase = async (data: z.infer<typeof itemBody>) => {
+  const withSpotAtPurchase = async (data: z.infer<typeof metalItemCreateBody>) => {
     if (data.spotValueAtPurchaseEur != null) return data.spotValueAtPurchaseEur;
     const assetId = (await metalAssetIds(db)).get(data.metal);
     const s = assetId ? await spotOn(db, assetId, data.purchaseDate) : null;
@@ -262,7 +263,7 @@ export async function metalRoutes(app: FastifyInstance) {
   };
 
   app.post("/items", async (req) => {
-    const data = itemBody.parse(req.body);
+    const data = metalItemCreateBody.parse(req.body);
     await assertAccount(data.accountId);
     const [row] = await db
       .insert(metalItems)
@@ -275,7 +276,7 @@ export async function metalRoutes(app: FastifyInstance) {
   app.put("/items/:id", async (req) => {
     const { id } = idParam.parse(req.params);
     const before = found(await db.select().from(metalItems).where(eq(metalItems.id, id)), tr("Item"));
-    const data = itemBody.parse({ ...before, ...(req.body as object) });
+    const data = metalItemCreateBody.parse({ ...before, ...(req.body as object) });
     if ((data.soldDate == null) !== (data.salePriceEur == null)) {
       throw new HttpError(400, tr("Sale date and sale price must be given together"));
     }
@@ -308,7 +309,7 @@ export async function metalRoutes(app: FastifyInstance) {
 
   app.post("/items/:id/photos", { bodyLimit: 6 * 1024 * 1024 }, async (req) => {
     const { id } = idParam.parse(req.params);
-    const { mime, data } = photoBody.parse(req.body);
+    const { mime, data } = metalPhotoBody.parse(req.body);
     const item = found(await db.select().from(metalItems).where(eq(metalItems.id, id)), tr("Item"));
     const buf = Buffer.from(data, "base64");
     if (buf.length > MAX_PHOTO_BYTES) throw new HttpError(413, tr("Photo is too large (max 4 MB)"));
