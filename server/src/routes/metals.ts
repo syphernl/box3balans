@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
@@ -9,6 +10,7 @@ import { loadLedger } from "../domain/portfolio.js";
 import { audit } from "../lib/audit.js";
 import { D, Decimal, TROY_OUNCE_G, ZERO, money2, str } from "../lib/decimal.js";
 import { found, HttpError, notFound } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { decimalString, idParam, isoDay } from "../lib/validation.js";
 import { tr } from "../i18n/index.js";
 
@@ -88,21 +90,23 @@ const fineGrams = (i: { grossWeightG: string; purity: string; quantity: number }
 export async function metalRoutes(app: FastifyInstance) {
   const { db } = app.deps;
 
-  app.get("/products", async () => METAL_PRODUCTS);
+  app.get("/products", async () => sends<Contract.MetalProduct[]>()(METAL_PRODUCTS));
 
   app.get("/spot", async () => {
     const ids = await metalAssetIds(db);
     const prices = await db.select().from(pricesLatest);
-    return METALS.map((m) => {
-      const p = prices.find((x) => x.assetId === ids.get(m));
-      return {
-        metal: m,
-        eurPerGram: p ? D(p.priceEur).toFixed(4) : null,
-        eurPerOz: p ? D(p.priceEur).mul(TROY_OUNCE_G).toFixed(2) : null,
-        changePct24h: p?.changePct24h ? D(p.changePct24h).toFixed(2) : null,
-        fetchedAt: p ? p.fetchedAt.toISOString() : null,
-      };
-    });
+    return sends<Contract.MetalSpot[]>()(
+      METALS.map((m) => {
+        const p = prices.find((x) => x.assetId === ids.get(m));
+        return {
+          metal: m,
+          eurPerGram: p ? D(p.priceEur).toFixed(4) : null,
+          eurPerOz: p ? D(p.priceEur).mul(TROY_OUNCE_G).toFixed(2) : null,
+          changePct24h: p?.changePct24h ? D(p.changePct24h).toFixed(2) : null,
+          fetchedAt: p ? p.fetchedAt.toISOString() : null,
+        };
+      }),
+    );
   });
 
   // Everything the metals page needs: per-metal totals, physical items valued at spot, vaulted holdings.
@@ -211,7 +215,7 @@ export async function metalRoutes(app: FastifyInstance) {
       });
     }
 
-    return {
+    return sends<Contract.MetalsOverview>()({
       spot: METALS.map((m) => ({
         metal: m,
         eurPerGram: spot.get(m)?.toFixed(4) ?? null,
@@ -236,7 +240,7 @@ export async function metalRoutes(app: FastifyInstance) {
       }),
       items: itemRows,
       vaulted,
-    };
+    });
   });
 
   const withSpotAtPurchase = async (data: z.infer<typeof itemBody>) => {
@@ -265,7 +269,7 @@ export async function metalRoutes(app: FastifyInstance) {
       .values({ ...data, spotValueAtPurchaseEur: await withSpotAtPurchase(data) })
       .returning();
     await audit(db, "metal_item", row!.id, "create", null, row);
-    return row;
+    return sends<Contract.StoredMetalItem>()(row!);
   });
 
   app.put("/items/:id", async (req) => {
@@ -297,7 +301,7 @@ export async function metalRoutes(app: FastifyInstance) {
       tr("Item"),
     );
     await audit(db, "metal_item", id, "update", before, row);
-    return row;
+    return sends<Contract.StoredMetalItem>()(row);
   });
 
   // ---- Photos ----
@@ -316,7 +320,7 @@ export async function metalRoutes(app: FastifyInstance) {
       .values({ itemId: id, mime, data: buf.toString("base64"), bytes: buf.length })
       .returning({ id: metalPhotos.id });
     await audit(db, "metal_photo", row!.id, "create", null, { itemId: id, product: item.product });
-    return { id: row!.id };
+    return sends<Contract.MetalPhotoAdded>()({ id: row!.id });
   });
 
   app.get("/photos/:id", async (req, reply) => {
@@ -337,7 +341,7 @@ export async function metalRoutes(app: FastifyInstance) {
     if (!p) throw notFound(tr("Photo"));
     await db.delete(metalPhotos).where(eq(metalPhotos.id, id));
     await audit(db, "metal_photo", id, "delete", { itemId: p.itemId, product: p.product }, null);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 
   app.delete("/items/:id", async (req) => {
@@ -345,6 +349,6 @@ export async function metalRoutes(app: FastifyInstance) {
     const before = found(await db.select().from(metalItems).where(eq(metalItems.id, id)), tr("Item"));
     await db.delete(metalItems).where(eq(metalItems.id, id));
     await audit(db, "metal_item", id, "delete", before, null);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 }

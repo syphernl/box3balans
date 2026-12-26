@@ -14,3 +14,4 @@ export type * from "./accounts.js";
 export type * from "./assets.js";
 export type * from "./transactions.js";
 export type * from "./portfolio.js";
+export type * from "./metals.js";

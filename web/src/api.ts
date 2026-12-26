@@ -106,6 +106,11 @@ export type {
   Lang,
   LatestPrice,
   LoginBody,
+  MetalItem,
+  MetalPhotoAdded,
+  MetalProduct,
+  MetalSpot,
+  MetalsOverview,
   Ok,
   PasswordChangeBody,
   Person,
@@ -118,6 +123,7 @@ export type {
   RefreshStatus,
   SetupBody,
   SignedIn,
+  StoredMetalItem,
   StoredTransaction,
   Summary,
   Transaction,
@@ -137,66 +143,6 @@ export type {
   YearStatementBody,
   YearStatementContributionBody,
 } from "@box3balans/contract";
-
-export interface MetalProduct {
-  metal: MetalName;
-  name: string;
-  grossWeightG: string;
-  purity: string;
-}
-
-export interface MetalItem {
-  id: number;
-  accountId: number;
-  accountName: string;
-  metal: MetalName;
-  product: string;
-  grossWeightG: string;
-  purity: string;
-  quantity: number;
-  purchaseDate: string;
-  purchasePriceEur: string;
-  spotValueAtPurchaseEur: string | null;
-  dealer: string | null;
-  notes: string | null;
-  soldDate: string | null;
-  salePriceEur: string | null;
-  fineWeightG: string;
-  fineWeightOz: string;
-  valueEur: string | null;
-  premiumEur: string | null;
-  premiumPct: string | null;
-  pnlEur: string | null;
-  pnlPct: string | null;
-  photoIds: number[];
-}
-
-export interface MetalsOverview {
-  spot: { metal: MetalName; eurPerGram: string | null; eurPerOz: string | null }[];
-  totals: {
-    metal: MetalName;
-    physicalG: string;
-    vaultedG: string;
-    totalG: string;
-    totalOz: string;
-    valueEur: string;
-    costEur: string;
-    pnlEur: string;
-    premiumPaidEur: string;
-    premiumPaidPct: string | null;
-  }[];
-  items: MetalItem[];
-  vaulted: {
-    metal: MetalName;
-    accountId: number;
-    accountName: string;
-    grams: string;
-    oz: string;
-    costEur: string;
-    valueEur: string | null;
-    pnlEur: string | null;
-  }[];
-}
 
 export interface ProviderInfo {
   id: ProviderId;

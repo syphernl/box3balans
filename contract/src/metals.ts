@@ -1,0 +1,112 @@
+/** Precious metals: physical items you keep yourself, and metal held at a vault (/api/metals). */
+
+import type { MetalName } from "./common.js";
+
+/** A common bullion product, to fill in an item's weight and purity (GET /api/metals/products). */
+export interface MetalProduct {
+  metal: MetalName;
+  name: string;
+  /** Per piece, in grams. */
+  grossWeightG: string;
+  /** Fineness, as a fraction ("0.9999"). */
+  purity: string;
+}
+
+/** A metal's latest spot price (GET /api/metals/spot); the prices are null without one. */
+export interface MetalSpot {
+  metal: MetalName;
+  eurPerGram: string | null;
+  /** Per troy ounce. */
+  eurPerOz: string | null;
+  changePct24h: string | null;
+  /** When it was fetched (ISO 8601). */
+  fetchedAt: string | null;
+}
+
+/**
+ * A physical item as stored: what adding or changing one sends back (POST /api/metals/items, PUT
+ * /api/metals/items/:id). The overview adds what it's worth (MetalItem).
+ */
+export interface StoredMetalItem {
+  id: number;
+  /** Where it is kept: an account of the kind "physical". */
+  accountId: number;
+  metal: MetalName;
+  product: string;
+  /** Per piece, in grams. */
+  grossWeightG: string;
+  purity: string;
+  /** How many pieces. */
+  quantity: number;
+  purchaseDate: string;
+  /** For all pieces, the dealer's premium and costs included. */
+  purchasePriceEur: string;
+  /**
+   * What the fine metal was worth at spot when bought, for all pieces; from the price history of that
+   * day (or up to 5 days before) when not given. Null when it wasn't known.
+   */
+  spotValueAtPurchaseEur: string | null;
+  dealer: string | null;
+  notes: string | null;
+  /** Sold: the day and the proceeds, both or neither. */
+  soldDate: string | null;
+  salePriceEur: string | null;
+}
+
+/** A physical item on the metals page, with its weight in fine metal and what it's worth now. */
+export interface MetalItem extends StoredMetalItem {
+  accountName: string;
+  /** All pieces: gross weight × purity × quantity. */
+  fineWeightG: string;
+  fineWeightOz: string;
+  /** At spot now; null when sold, or without a spot price. */
+  valueEur: string | null;
+  /** What you paid above spot (spotValueAtPurchaseEur); null when that isn't known. */
+  premiumEur: string | null;
+  premiumPct: string | null;
+  /** Sold: proceeds less the price paid; else its value less the price paid. Null without a value. */
+  pnlEur: string | null;
+  pnlPct: string | null;
+  photoIds: number[];
+}
+
+/** Everything the metals page shows (GET /api/metals/overview). */
+export interface MetalsOverview {
+  /** Every metal, with or without a price. */
+  spot: { metal: MetalName; eurPerGram: string | null; eurPerOz: string | null }[];
+  /**
+   * Per metal you hold, physical items you still have and vaulted metal together. A value counts as
+   * 0 without a spot price. The premium is over the items whose spot value at purchase is known.
+   */
+  totals: {
+    metal: MetalName;
+    physicalG: string;
+    vaultedG: string;
+    totalG: string;
+    totalOz: string;
+    valueEur: string;
+    costEur: string;
+    pnlEur: string;
+    premiumPaidEur: string;
+    premiumPaidPct: string | null;
+  }[];
+  /** Every physical item, sold ones too; oldest purchase first. */
+  items: MetalItem[];
+  /** Metal held at a vault, from the transactions: per metal and account. */
+  vaulted: {
+    metal: MetalName;
+    accountId: number;
+    accountName: string;
+    grams: string;
+    oz: string;
+    costEur: string;
+    /** Null without a spot price. */
+    valueEur: string | null;
+    pnlEur: string | null;
+  }[];
+}
+
+/** A photo added to an item (POST /api/metals/items/:id/photos): its id. */
+export interface MetalPhotoAdded {
+  id: number;
+}
