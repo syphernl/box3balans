@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Account, BankImport } from "../api";
+import { reply } from "../test/api";
 import demo from "../test/demo.fixture.json";
 import { showPage } from "../test/pages";
 import { AccountsPage } from "./Accounts";
@@ -27,7 +29,23 @@ describe("Accounts page", () => {
 
   it("adds an account with what you filled in", async () => {
     const api = showPage("/accounts", "accounts", <AccountsPage />, {
-      "POST /api/accounts": (b: unknown) => ({ id: 99, txCount: 0, itemCount: 0, ...(b as object) }),
+      "POST /api/accounts": reply<Account>({
+        id: 99,
+        name: "Triodos sparen",
+        kind: "bank",
+        provider: null,
+        notes: null,
+        archived: false,
+        tracking: "transactions",
+        owner: "self",
+        ownerChildId: null,
+        jointSelfPct: "50.00",
+        foreign: false,
+        txCount: 0,
+        itemCount: 0,
+        latestYear: null,
+        latestValueEur: null,
+      }),
     });
     fireEvent.click(await screen.findByRole("button", { name: /Rekening toevoegen/ }));
     const dialog = await screen.findByRole("dialog");
@@ -106,7 +124,7 @@ describe("Accounts page", () => {
   });
 
   it("puts what a bank export found in the table, only the years you keep ticked", async () => {
-    const bankImport = {
+    const bankImport: BankImport = {
       format: "csv",
       needsClosingBalance: false,
       warnings: [],

@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { YearField, YearStatement } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AccountsPage } from "./Accounts";
 import { ConnectionsPage } from "./Connections";
@@ -42,7 +44,7 @@ describe("editing accounts", () => {
 
   it("reads a year statement's text and puts the ticked value in the table", async () => {
     const api = showPage("/accounts", "accounts", <AccountsPage />, {
-      "POST /api/accounts/7/year-statement": {
+      "POST /api/accounts/7/year-statement": reply<YearStatement>({
         template: null,
         year: 2025,
         found: [
@@ -55,7 +57,7 @@ describe("editing accounts", () => {
             sure: true,
           },
         ],
-      },
+      }),
     });
     const row = (await screen.findByText("ASN Sparen")).closest("li")!;
     fireEvent.click(within(row).getByRole("button", { name: /Waarden per jaar/ }));
@@ -84,7 +86,7 @@ describe("editing accounts", () => {
 
 describe("a year statement of several accounts", () => {
   it("shows the debt's lines, keeps one amount per year and column, and counts a negative balance as owed", async () => {
-    const line = (group: string, year: number, field: string, amount: string, sure: boolean) => ({
+    const line = (group: string, year: number, field: YearField, amount: string, sure: boolean) => ({
       year,
       field,
       amount,
@@ -94,7 +96,7 @@ describe("a year statement of several accounts", () => {
       group,
     });
     showPage("/accounts", "accounts", <AccountsPage />, {
-      "POST /api/accounts/12/year-statement": {
+      "POST /api/accounts/12/year-statement": reply<YearStatement>({
         template: "ING jaaroverzicht",
         year: 2025,
         found: [
@@ -103,7 +105,7 @@ describe("a year statement of several accounts", () => {
           line("Creditcard 1234", 2026, "valueEur", "-750.00", false),
           line("Creditcard 1234", 2025, "incomeEur", "-35.00", false),
         ],
-      },
+      }),
     });
     const row = (await screen.findByText("Studieschuld")).closest("li")!;
     fireEvent.click(within(row).getByRole("button", { name: /Waarden per jaar/ }));

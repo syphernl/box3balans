@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AccountYear, AccountYearRow, AccountYearsBody } from "../api";
+import { reply } from "../test/api";
 import demo from "../test/demo.fixture.json";
 import { showPage } from "../test/pages";
 import { StartPage } from "./Start";
@@ -13,6 +15,20 @@ afterEach(() => {
 
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
+
+const amountText = (amount: string | number | undefined) => (amount === undefined ? undefined : String(amount));
+
+/** A year that a PUT sent for the demo's account 7, in the shape the server answers with: amounts as strings. */
+const kept = ({ details = {}, ...r }: AccountYearRow): AccountYear => ({
+  accountId: 7,
+  year: r.year,
+  valueEur: r.valueEur === null ? null : String(r.valueEur),
+  inEur: String(r.inEur ?? 0),
+  outEur: String(r.outEur ?? 0),
+  incomeEur: String(r.incomeEur ?? 0),
+  costsEur: String(r.costsEur ?? 0),
+  details: { ...details, rentEur: amountText(details.rentEur), taxWithheldEur: amountText(details.taxWithheldEur) },
+});
 
 describe("Start wizard", () => {
   it("walks from the household to the accounts, their values on 1 January and the box 3 estimate", async () => {
@@ -55,11 +71,10 @@ describe("Start wizard", () => {
 
   it("keeps both values when you leave two fields in quick succession", async () => {
     // Like the server: a PUT replaces the account's values per year.
-    type Row = { year: number; valueEur: string | null };
-    let stored = (demo["/api/accounts/7/years"] as Row[]).map((r) => ({ ...r }));
+    let stored = (demo["/api/accounts/7/years"] as AccountYear[]).map((r) => ({ ...r }));
     showPage("/start?step=values&year=2025", "start", <StartPage />, {
-      "GET /api/accounts/7/years": () => stored,
-      "PUT /api/accounts/7/years": (body: unknown) => (stored = (body as { rows: Row[] }).rows),
+      "GET /api/accounts/7/years": reply<AccountYear[]>(() => stored),
+      "PUT /api/accounts/7/years": reply<AccountYear[], AccountYearsBody>((body) => (stored = body.rows.map(kept))),
     });
     const asn = (await screen.findByText("ASN Sparen")).closest("li")!;
     const first = await within(asn).findByLabelText("1 januari 2025");
@@ -79,12 +94,11 @@ describe("Start wizard", () => {
   });
 
   it("puts a value back when you change it and change it back before the first save is done", async () => {
-    type Row = { year: number; valueEur: string | null };
-    let stored = (demo["/api/accounts/7/years"] as Row[]).map((r) => ({ ...r }));
+    let stored = (demo["/api/accounts/7/years"] as AccountYear[]).map((r) => ({ ...r }));
     const was = stored.find((r) => r.year === 2025)!.valueEur;
     showPage("/start?step=values&year=2025", "start", <StartPage />, {
-      "GET /api/accounts/7/years": () => stored,
-      "PUT /api/accounts/7/years": (body: unknown) => (stored = (body as { rows: Row[] }).rows),
+      "GET /api/accounts/7/years": reply<AccountYear[]>(() => stored),
+      "PUT /api/accounts/7/years": reply<AccountYear[], AccountYearsBody>((body) => (stored = body.rows.map(kept))),
     });
     const asn = (await screen.findByText("ASN Sparen")).closest("li")!;
     const field = await within(asn).findByLabelText("1 januari 2025");
