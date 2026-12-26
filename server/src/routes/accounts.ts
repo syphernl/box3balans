@@ -1,3 +1,4 @@
+import type * as Contract from "@box3balans/contract";
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { pdfContribution, personalNames } from "../import/contribute.js";
 import { APP_VERSION } from "../lib/version.js";
 import { audit } from "../lib/audit.js";
 import { found, HttpError } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { D, type Decimal } from "../lib/decimal.js";
 import { localToday } from "../lib/time.js";
 import { tr } from "../i18n/index.js";
@@ -116,7 +118,7 @@ export async function accountRoutes(app: FastifyInstance) {
     }));
   };
 
-  app.get("/", async () => listed());
+  app.get("/", async () => sends<Contract.Account[]>()(await listed()));
 
   /**
    * Homes, money lent, debts and insurance policies are kept as values per year. An account with
@@ -172,7 +174,7 @@ export async function accountRoutes(app: FastifyInstance) {
       .values(data as typeof accounts.$inferInsert)
       .returning();
     await audit(db, "account", row!.id, "create", null, row);
-    return found(await listed(eq(accounts.id, row!.id)), tr("Account"));
+    return sends<Contract.Account>()(found(await listed(eq(accounts.id, row!.id)), tr("Account")));
   });
 
   app.put("/:id", async (req) => {
@@ -181,14 +183,16 @@ export async function accountRoutes(app: FastifyInstance) {
     const data = await checked(body.partial().parse(req.body), before);
     const [row] = await db.update(accounts).set(data).where(eq(accounts.id, id)).returning();
     await audit(db, "account", id, "update", before, row);
-    return found(await listed(eq(accounts.id, id)), tr("Account"));
+    return sends<Contract.Account>()(found(await listed(eq(accounts.id, id)), tr("Account")));
   });
 
   // ---- Values per year ----
 
   app.get("/:id/years", async (req) => {
     const { id } = idParam.parse(req.params);
-    return db.select().from(accountYears).where(eq(accountYears.accountId, id)).orderBy(asc(accountYears.year));
+    return sends<Contract.AccountYear[]>()(
+      await db.select().from(accountYears).where(eq(accountYears.accountId, id)).orderBy(asc(accountYears.year)),
+    );
   });
 
   /** Replaces all values per year of an account. */
@@ -215,7 +219,7 @@ export async function accountRoutes(app: FastifyInstance) {
       .where(eq(accountYears.accountId, id))
       .orderBy(asc(accountYears.year));
     await audit(db, "account_years", id, "update", { rows: before }, { rows: after });
-    return after;
+    return sends<Contract.AccountYear[]>()(after);
   });
 
   /** Reads a bank export into values per year, for the user to check before saving. */
@@ -251,7 +255,9 @@ export async function accountRoutes(app: FastifyInstance) {
       }
     }
     try {
-      return summarizeExport(parsed, { closingBalance, today }, (currency, day) => rates.get(`${currency}|${day}`));
+      return sends<Contract.BankImport>()(
+        summarizeExport(parsed, { closingBalance, today }, (currency, day) => rates.get(`${currency}|${day}`)),
+      );
     } catch (err) {
       throw new HttpError(400, (err as Error).message);
     }
@@ -264,7 +270,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post("/:id/year-statement", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
     const { pages } = z.object({ pages: statementPages }).parse(req.body);
-    return readYearStatement(pages);
+    return sends<Contract.YearStatement>()(readYearStatement(pages));
   });
 
   /**
@@ -312,6 +318,6 @@ export async function accountRoutes(app: FastifyInstance) {
     if (used || usedItem) throw new HttpError(409, tr("Account has transactions or items; archive it instead"));
     await db.delete(accounts).where(eq(accounts.id, id));
     await audit(db, "account", id, "delete", before, null);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 }

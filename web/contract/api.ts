@@ -33,9 +33,7 @@ import type * as AnalyticsRoutes from "../../server/src/routes/analytics.js";
 import type * as Box3Routes from "../../server/src/routes/box3.js";
 // The routes use the app's dependencies (app.deps), which app.ts adds to Fastify's types.
 import type {} from "../../server/src/app.js";
-import type * as Bank from "../../server/src/import/bank.js";
 import type * as Statement from "../../server/src/import/statement.js";
-import type * as YearStatement from "../../server/src/import/yearStatement.js";
 import type * as Prices from "../../server/src/prices/types.js";
 import type * as Reconcile from "../../server/src/sync/reconcile.js";
 import type * as Sync from "../../server/src/sync/service.js";
@@ -58,10 +56,6 @@ type IncomeSent = ReturnType<typeof AnalyticsRoutes.incomeAnswer>;
 type IncomeEventSent = IncomeSent["events"][number];
 
 export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
-export const accountYear: Web.AccountYear = sent<Yearly.AccountYear>();
-export const bankYear: Web.BankYear = sent<Bank.BankYear>();
-export const bankImport: Web.BankImport = sent<Bank.BankImport>();
-export const yearStatement: Web.YearStatement = sent<YearStatement.YearStatement>();
 export const assetCandidate: Web.AssetCandidate = sent<Prices.AssetCandidate>();
 export const holding: Web.Holding = sent<Portfolio.Holding>();
 export const summary: Web.Summary = sent<Portfolio.PortfolioSummary>();
@@ -94,10 +88,6 @@ export const yearlyOnlyKindBack: YearlyOnlyServer = sent<YearlyOnlyWeb>();
 
 export type FieldsSent = [
   NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
-  NoneMissing<MissingSent<Web.AccountYear, Yearly.AccountYear>>,
-  NoneMissing<MissingSent<Web.BankYear, Bank.BankYear>>,
-  NoneMissing<MissingSent<Web.BankImport, Bank.BankImport>>,
-  NoneMissing<MissingSent<Web.YearStatement, YearStatement.YearStatement>>,
   NoneMissing<MissingSent<Web.AssetCandidate, Prices.AssetCandidate>>,
   NoneMissing<MissingSent<Web.Holding, Portfolio.Holding>>,
   NoneMissing<MissingSent<Web.Summary, Portfolio.PortfolioSummary>>,

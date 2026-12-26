@@ -86,7 +86,11 @@ export const del = <T>(url: string) => api<T>("DELETE", url);
 // move there one group of routes at a time (#121).
 export type { AccountKind, AccountOwner, AssetClass, Box3Category, Custody, MetalName, ProviderId, TxType, YearField };
 export type {
+  Account,
+  AccountYear,
   AuthState,
+  BankImport,
+  BankYear,
   Lang,
   LoginBody,
   Ok,
@@ -103,87 +107,10 @@ export type {
   TwoFactorSetup,
   TwoFactorStatus,
   User,
+  YearStatement,
 } from "@box3balans/contract";
 
-export interface Account {
-  id: number;
-  name: string;
-  kind: AccountKind;
-  provider: string | null;
-  notes: string | null;
-  archived: boolean;
-  tracking: "transactions" | "yearly";
-  owner: AccountOwner;
-  ownerChildId: number | null;
-  jointSelfPct: string;
-  foreign: boolean;
-  txCount: number;
-  itemCount: number;
-  latestYear: number | null;
-  latestValueEur: string | null;
-}
-
-export interface AccountYear {
-  accountId: number;
-  year: number;
-  valueEur: string | null;
-  inEur: string;
-  outEur: string;
-  incomeEur: string;
-  costsEur: string;
-  details: {
-    rented?: boolean;
-    rentEur?: string;
-    relatedBelowMarket?: boolean;
-    taxWithheldEur?: string;
-    taxCountry?: string;
-    source?: string;
-  };
-}
-
-export interface BankYear {
-  year: number;
-  valueEur: string | null;
-  valueEstimated: boolean;
-  interestEur: string;
-  inEur: string;
-  outEur: string;
-  fullYear: boolean;
-  lines: number;
-}
-
-export interface BankImport {
-  format: "camt053" | "mt940" | "abn-tab" | "csv";
-  accounts: {
-    account: string;
-    // Revolut and Wise name it; amounts are converted to euros unless `inEuros` is false.
-    currency: string | null;
-    inEuros: boolean;
-    from: string;
-    to: string;
-    lines: number;
-    years: BankYear[];
-  }[];
-  needsClosingBalance: boolean;
-  warnings: string[];
-}
-
 /** What the server found in the text of a year statement (PDF), for the user to pick from. */
-export interface YearStatement {
-  template: string | null;
-  year: number | null;
-  found: {
-    year: number;
-    field: YearField;
-    amount: string;
-    page: number;
-    line: string;
-    sure: boolean;
-    // The account it belongs to, for a statement of several: its header line.
-    group?: string;
-  }[];
-}
-
 export interface LatestPrice {
   price: string;
   currency: string;
