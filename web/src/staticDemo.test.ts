@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "./api";
+import { ApiError, type Account, type TransactionList } from "./api";
 import { staticApi } from "./staticDemo";
 import demo from "./test/demo.fixture.json";
 
@@ -21,21 +21,19 @@ vi.stubGlobal("fetch", async (input: string) => {
 });
 afterEach(() => vi.spyOn(console, "error").mockRestore());
 
-type List = { total: number; items: { accountId: number; type: string }[] };
-
 describe("the online demo's answers", () => {
   it("answers a recorded question with its recorded answer", async () => {
-    const accounts = await staticApi<{ name: string }[]>("GET", "/api/accounts");
+    const accounts = await staticApi<Account[]>("GET", "/api/accounts");
     expect(accounts.map((a) => a.name)).toContain("ASN Sparen");
   });
 
   it("filters and pages the transactions the way the server does", async () => {
-    const all = await staticApi<List>("GET", "/api/transactions?limit=1000");
-    const bitvavo = await staticApi<List>("GET", "/api/transactions?accountId=2&limit=1000");
+    const all = await staticApi<TransactionList>("GET", "/api/transactions?limit=1000");
+    const bitvavo = await staticApi<TransactionList>("GET", "/api/transactions?accountId=2&limit=1000");
     expect(bitvavo.total).toBeGreaterThan(0);
     expect(bitvavo.total).toBeLessThan(all.total);
     expect(bitvavo.items.every((tx) => tx.accountId === 2)).toBe(true);
-    const page = await staticApi<List>("GET", "/api/transactions?limit=2&offset=1");
+    const page = await staticApi<TransactionList>("GET", "/api/transactions?limit=2&offset=1");
     expect(page.items).toEqual(all.items.slice(1, 3));
     expect(page.total).toBe(all.total);
   });
