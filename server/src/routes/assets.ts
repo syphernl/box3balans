@@ -48,11 +48,17 @@ const updateBody = z.object({
 export async function assetRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
 
-  app.get("/", async () => {
+  /**
+   * The assets as the list shows them, or only the one with this id: with the name shown for a
+   * built-in one, the latest price, and what a swapped coin is valued as. Adding or changing one
+   * answers with it the same way.
+   */
+  const listed = async (id?: number) => {
     const rows = await db
       .select({ asset: assets, price: pricesLatest })
       .from(assets)
       .leftJoin(pricesLatest, eq(pricesLatest.assetId, assets.id))
+      .where(id === undefined ? undefined : eq(assets.id, id))
       .orderBy(asc(assets.assetClass), asc(assets.name));
     return rows.map((r) => {
       // A coin swapped for another (NU for T) is valued as its successor; see prices/migrations.ts.
@@ -60,13 +66,15 @@ export async function assetRoutes(app: FastifyInstance) {
       return {
         ...r.asset,
         name: displayName(r.asset),
-        price: r.price,
+        price: r.price ? { ...r.price, fetchedAt: r.price.fetchedAt.toISOString() } : null,
         swappedFor: swap
           ? { symbol: swap.to.symbol, name: swap.to.name, ratio: swap.ratio.toString(), since: swap.since }
           : null,
       };
     });
-  });
+  };
+
+  app.get("/", async () => await listed());
 
   // Look up instruments by name, ticker or ISIN (Yahoo) or coin name/symbol (CoinGecko).
   app.get("/search", async (req) => {
@@ -119,7 +127,7 @@ export async function assetRoutes(app: FastifyInstance) {
       .returning();
     await audit(db, "asset", row!.id, "create", null, row);
     if (row!.priceSource !== "manual") await prices.refreshAll([row!.id]);
-    return row;
+    return found(await listed(row!.id), tr("Asset"));
   });
 
   app.put("/:id", async (req) => {
@@ -139,9 +147,9 @@ export async function assetRoutes(app: FastifyInstance) {
       if (taken)
         throw new HttpError(409, tr("{ref} is already used by “{name}”", { ref: data.priceRef, name: taken.name }));
     }
-    const [row] = await db.update(assets).set(data).where(eq(assets.id, id)).returning();
+    const row = found(await db.update(assets).set(data).where(eq(assets.id, id)).returning(), tr("Asset"));
     await audit(db, "asset", id, "update", before, row);
-    return row;
+    return found(await listed(id), tr("Asset"));
   });
 
   app.post("/:id/price", async (req) => {

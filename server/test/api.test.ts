@@ -349,6 +349,27 @@ describe("portfolio flow", () => {
 
   // So the web app has one shape of account: with how many transactions and items it has, and its
   // latest value per year.
+  // So the web app has one shape of asset: with its latest price, and what a swapped coin is valued as.
+  it("answers an asset added or changed as the list shows it", async () => {
+    t = await createTestApp();
+    const listed = async (id: number) => json<any[]>(await t.api("GET", "/api/assets")).find((a) => a.id === id);
+    const added = json(
+      await t.api("POST", "/api/assets", {
+        assetClass: "stock",
+        name: "Apple",
+        symbol: "AAPL",
+        priceSource: "yahoo",
+        priceRef: "AAPL",
+      }),
+    );
+    expect(added.price).toMatchObject({ currency: "USD", fetchedAt: expect.any(String) });
+    expect(added.swappedFor).toBeNull();
+    expect(added).toEqual(await listed(added.id));
+    const changed = json(await t.api("PUT", `/api/assets/${added.id}`, { name: "Apple Inc.", hidden: true }));
+    expect(changed).toMatchObject({ name: "Apple Inc.", hidden: true, price: { currency: "USD" } });
+    expect(changed).toEqual(await listed(added.id));
+  });
+
   it("answers an account added or changed as the list shows it", async () => {
     t = await createTestApp();
     const added = json(
