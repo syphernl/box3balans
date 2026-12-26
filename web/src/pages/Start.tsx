@@ -6,9 +6,12 @@ import {
   post,
   put,
   type Account,
+  type AccountCreateBody,
   type AccountKind,
   type AccountOwner,
   type AccountYear,
+  type AccountYearRow,
+  type AccountYearsBody,
   type Box3Overview,
   type Box3Year,
   type Person,
@@ -278,7 +281,7 @@ function AddAccountForm({ persons }: { persons: Person[] }) {
     setError(undefined);
     try {
       const child = owner.startsWith("child:") ? Number(owner.slice(6)) : null;
-      await post("/api/accounts", {
+      await post<Account, AccountCreateBody>("/api/accounts", {
         name: name.trim(),
         kind,
         tracking: yearlyOnly ? "yearly" : tracking,
@@ -527,8 +530,8 @@ function ValueRow({
         };
         rows.push({ ...(old ?? blank), valueEur });
       }
-      await put(`/api/accounts/${account.id}/years`, {
-        rows: rows.map((r) => ({
+      await put<AccountYear[], AccountYearsBody>(`/api/accounts/${account.id}/years`, {
+        rows: rows.map((r): AccountYearRow => ({
           year: r.year,
           valueEur: r.valueEur,
           inEur: r.inEur,

@@ -87,9 +87,14 @@ export const del = <T>(url: string) => api<T>("DELETE", url);
 export type { AccountKind, AccountOwner, AssetClass, Box3Category, Custody, MetalName, ProviderId, TxType, YearField };
 export type {
   Account,
+  AccountCreateBody,
+  AccountUpdateBody,
   AccountYear,
+  AccountYearRow,
+  AccountYearsBody,
   AuthState,
   BankImport,
+  BankImportBody,
   BankYear,
   Lang,
   LoginBody,
@@ -108,6 +113,7 @@ export type {
   TwoFactorStatus,
   User,
   YearStatement,
+  YearStatementBody,
 } from "@box3balans/contract";
 
 /** What the server found in the text of a year statement (PDF), for the user to pick from. */

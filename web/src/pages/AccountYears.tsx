@@ -7,9 +7,13 @@ import {
   type Account,
   type AccountKind,
   type AccountYear,
+  type AccountYearRow,
+  type AccountYearsBody,
   type BankImport,
+  type BankImportBody,
   type YearField,
   type YearStatement,
+  type YearStatementBody,
 } from "../api";
 import { Alert, AmountInput, Badge, Button, Field, Modal, Select, Spinner } from "../components/ui";
 import { readText } from "../files";
@@ -183,31 +187,28 @@ export function YearsModal({ account, onClose }: { account: Account; onClose: ()
     setError(undefined);
     try {
       const num = (v: string, label: string) => (v.trim() ? toApiNumber(v, label) : "0");
-      const body = draft.map((r) => ({
+      const property = account.kind === "property";
+      const body = draft.map((r): AccountYearRow => ({
         year: r.year,
         valueEur: r.valueEur.trim() ? toApiNumber(r.valueEur, `${cols.value} ${r.year}`) : null,
         inEur: num(r.inEur, `${cols.in} ${r.year}`),
         outEur: num(r.outEur, `${cols.out} ${r.year}`),
         incomeEur: num(r.incomeEur, `${cols.income} ${r.year}`),
         costsEur: num(r.costsEur, `${cols.costs} ${r.year}`),
+        // Each field written out, so its name is checked (a conditional spread's aren't); undefined
+        // where it doesn't apply, which JSON leaves out.
         details: {
-          ...(account.kind === "property"
-            ? {
-                rented: r.rented,
-                rentEur: r.rented ? num(r.rentEur, `${t("Yearly rent")} ${r.year}`) : undefined,
-                relatedBelowMarket: r.rented && r.relatedBelowMarket ? true : undefined,
-              }
-            : {}),
-          ...(r.taxWithheldEur.trim()
-            ? {
-                taxWithheldEur: num(r.taxWithheldEur, `${t("Tax withheld abroad")} ${r.year}`),
-                taxCountry: r.taxCountry || undefined,
-              }
-            : {}),
-          ...(r.source ? { source: r.source } : {}),
+          rented: property ? r.rented : undefined,
+          rentEur: property && r.rented ? num(r.rentEur, `${t("Yearly rent")} ${r.year}`) : undefined,
+          relatedBelowMarket: property && r.rented && r.relatedBelowMarket ? true : undefined,
+          taxWithheldEur: r.taxWithheldEur.trim()
+            ? num(r.taxWithheldEur, `${t("Tax withheld abroad")} ${r.year}`)
+            : undefined,
+          taxCountry: r.taxWithheldEur.trim() ? r.taxCountry || undefined : undefined,
+          source: r.source || undefined,
         },
       }));
-      await put(`/api/accounts/${account.id}/years`, { rows: body });
+      await put<AccountYear[], AccountYearsBody>(`/api/accounts/${account.id}/years`, { rows: body });
       await qc.invalidateQueries({ queryKey: ["account-years", account.id] });
       await invalidate();
       onClose();
@@ -498,7 +499,7 @@ function YearStatementPanel({
     setRows([]);
     try {
       const pages = await readPdf(file);
-      const r = await post<YearStatement>(`/api/accounts/${account.id}/year-statement`, { pages });
+      const r = await post<YearStatement, YearStatementBody>(`/api/accounts/${account.id}/year-statement`, { pages });
       setFileName(file.name);
       setPages(pages);
       setResult(r);
@@ -687,7 +688,7 @@ function BankImportPanel({
     setBusy(true);
     setError(undefined);
     try {
-      const r = await post<BankImport>(`/api/accounts/${account.id}/bank-import`, {
+      const r = await post<BankImport, BankImportBody>(`/api/accounts/${account.id}/bank-import`, {
         fileName: f.name,
         content: f.content,
         closingBalance: closingBalance ? toApiNumber(closingBalance, t("Balance after the last line")) : undefined,

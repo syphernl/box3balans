@@ -117,3 +117,74 @@ export interface YearStatement {
     group?: string;
   }[];
 }
+
+// What the requests carry. The server checks each with zod; a type test keeps the schema and the type
+// here equal (server/test/contract.test.ts).
+
+/** Adding an account (POST /api/accounts). */
+export interface AccountCreateBody {
+  name: string;
+  kind: AccountKind;
+  provider?: string | null;
+  notes?: string | null;
+  archived?: boolean;
+  /** Left out: with transactions. The kinds kept as values per year always are. */
+  tracking?: Account["tracking"];
+  /** Left out: yours. */
+  owner?: AccountOwner;
+  /** With owner "child": which child in the household. */
+  ownerChildId?: number | null;
+  /** With owner "joint": your share in percent, 0 to 100. Left out: 50. */
+  jointSelfPct?: number;
+  foreign?: boolean;
+}
+
+/**
+ * Changing an account (PUT /api/accounts/:id): the fields given change. One with transactions or
+ * items can't switch to values per year.
+ */
+export type AccountUpdateBody = Partial<AccountCreateBody>;
+
+/** The values per year of an account kept that way (PUT /api/accounts/:id/years): they replace all it had. */
+export interface AccountYearsBody {
+  /** At most 200, each year once. */
+  rows: AccountYearRow[];
+}
+
+/**
+ * One year in AccountYearsBody. An amount is a number, or a string with a decimal point or comma
+ * ("1234.56", "1234,56"); one that may be left out is 0 then.
+ */
+export interface AccountYearRow {
+  year: number;
+  /** The value on 1 January; null when it isn't known. */
+  valueEur: string | number | null;
+  inEur?: string | number;
+  outEur?: string | number;
+  incomeEur?: string | number;
+  costsEur?: string | number;
+  details?: {
+    rented?: boolean;
+    rentEur?: string | number;
+    relatedBelowMarket?: boolean;
+    /** Only on interest received, at most the income, and with taxCountry. */
+    taxWithheldEur?: string | number;
+    taxCountry?: string;
+    source?: string;
+  };
+}
+
+/** A bank export to read (POST /api/accounts/:id/bank-import). Nothing is saved. */
+export interface BankImportBody {
+  fileName?: string;
+  /** The file's text: CAMT.053, MT940, ABN AMRO's TAB format, or CSV. */
+  content: string;
+  /** The balance after the file's last line, when the file has no balances (needsClosingBalance). */
+  closingBalance?: string;
+}
+
+/** The text of a year statement, read from its PDF in the browser (POST /api/accounts/:id/year-statement). */
+export interface YearStatementBody {
+  /** 1 to 100 pages. */
+  pages: { page: number; text: string }[];
+}

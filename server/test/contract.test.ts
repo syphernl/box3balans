@@ -7,6 +7,7 @@ import type { TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
 import type { YearField } from "../src/import/yearStatement.js";
+import type * as Accounts from "../src/routes/accounts.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
 
@@ -52,5 +53,13 @@ describe("what the requests carry", () => {
   it("the household", () => {
     expectTypeOf<z.input<typeof Household.personCreateBody>>().toEqualTypeOf<Contract.PersonCreateBody>();
     expectTypeOf<z.input<typeof Household.personUpdateBody>>().toEqualTypeOf<Contract.PersonUpdateBody>();
+  });
+
+  it("accounts and their values per year", () => {
+    expectTypeOf<z.input<typeof Accounts.accountCreateBody>>().toEqualTypeOf<Contract.AccountCreateBody>();
+    expectTypeOf<z.input<typeof Accounts.accountUpdateBody>>().toEqualTypeOf<Contract.AccountUpdateBody>();
+    expectTypeOf<z.input<typeof Accounts.accountYearsBody>>().toEqualTypeOf<Contract.AccountYearsBody>();
+    expectTypeOf<z.input<typeof Accounts.bankImportBody>>().toEqualTypeOf<Contract.BankImportBody>();
+    expectTypeOf<z.input<typeof Accounts.yearStatementBody>>().toEqualTypeOf<Contract.YearStatementBody>();
   });
 });

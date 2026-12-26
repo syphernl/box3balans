@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { del, get, post, put, type Account, type MetalItem, type MetalProduct } from "../api";
+import { del, get, post, put, type Account, type AccountCreateBody, type MetalItem, type MetalProduct } from "../api";
 import { PhotoStrip, photoUrl } from "../components/Photos";
 import { RefreshButton } from "../components/RefreshButton";
 import {
@@ -290,7 +290,10 @@ function ItemModal({ item, onClose }: { item: MetalItem | null; onClose: () => v
     try {
       let placeId = Number(place);
       if (place === NEW_PLACE) {
-        const created = await post<Account>("/api/accounts", { name: newPlace.trim(), kind: "physical" });
+        const created = await post<Account, AccountCreateBody>("/api/accounts", {
+          name: newPlace.trim(),
+          kind: "physical",
+        });
         placeId = created.id;
         // A retry after a failed save uses this place instead of creating another.
         set("accountId")(String(created.id));

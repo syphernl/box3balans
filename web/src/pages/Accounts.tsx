@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { del, post, put, type Account, type AccountKind, type AccountOwner, type Person } from "../api";
+import {
+  del,
+  post,
+  put,
+  type Account,
+  type AccountCreateBody,
+  type AccountKind,
+  type AccountOwner,
+  type AccountUpdateBody,
+  type Person,
+} from "../api";
 import {
   Alert,
   Badge,
@@ -172,17 +182,22 @@ function AccountModal({
     e.preventDefault();
     setBusy(true);
     setError(undefined);
+    // Written out so satisfies checks the names, which spreading f wouldn't.
     const body = {
-      ...f,
+      name: f.name,
+      kind: f.kind,
       tracking,
-      provider: f.provider || null,
-      notes: f.notes || null,
+      owner: f.owner,
       ownerChildId: f.owner === "child" ? f.ownerChildId : null,
       jointSelfPct: Number(f.jointSelfPct.replace(",", ".")) || 0,
-    };
+      foreign: f.foreign,
+      provider: f.provider || null,
+      notes: f.notes || null,
+      archived: f.archived,
+    } satisfies AccountUpdateBody;
     try {
-      if (account) await put(`/api/accounts/${account.id}`, body);
-      else onCreated(await post<Account>("/api/accounts", body));
+      if (account) await put<Account, AccountUpdateBody>(`/api/accounts/${account.id}`, body);
+      else onCreated(await post<Account, AccountCreateBody>("/api/accounts", body));
       await invalidate();
       onClose();
     } catch (err) {

@@ -15,7 +15,8 @@ import { D, type Decimal } from "../lib/decimal.js";
 import { localToday } from "../lib/time.js";
 import { tr } from "../i18n/index.js";
 
-const body = z.object({
+// What each route takes. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const accountCreateBody = z.object({
   name: z.string().trim().min(1).max(100),
   kind: z.enum(accountKind.enumValues),
   provider: z.string().trim().max(50).nullish(),
@@ -24,9 +25,11 @@ const body = z.object({
   tracking: z.enum(["transactions", "yearly"]).optional(),
   owner: z.enum(["self", "partner", "joint", "child"]).optional(),
   ownerChildId: z.number().int().positive().nullish(),
-  jointSelfPct: z.coerce.number().min(0).max(100).optional(),
+  // The API takes a number; coerced, a numeric string works too.
+  jointSelfPct: z.coerce.number<number>().min(0).max(100).optional(),
   foreign: z.boolean().optional(),
 });
+export const accountUpdateBody = accountCreateBody.partial();
 
 const money = z
   .union([z.string(), z.number()])
@@ -76,6 +79,17 @@ const yearRow = z
     { path: ["details", "taxWithheldEur"], error: () => tr("The tax withheld can't be more than the income") },
   );
 
+export const accountYearsBody = z.object({ rows: z.array(yearRow).max(200) });
+
+export const bankImportBody = z.object({
+  fileName: z.string().max(200).optional(),
+  content: z
+    .string()
+    .min(1)
+    .max(15 * 1024 * 1024),
+  closingBalance: z.string().max(40).optional(),
+});
+
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 // The text of a PDF's pages, read in the browser.
@@ -83,6 +97,8 @@ const statementPages = z
   .array(z.object({ page: z.number().int().positive(), text: z.string().max(200_000) }))
   .min(1)
   .max(100);
+
+export const yearStatementBody = z.object({ pages: statementPages });
 
 export async function accountRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
@@ -126,7 +142,7 @@ export async function accountRoutes(app: FastifyInstance) {
    * a child in the household.
    */
   const checked = async (
-    data: Partial<z.infer<typeof body>>,
+    data: Partial<z.infer<typeof accountCreateBody>>,
     before?: typeof accounts.$inferSelect,
   ): Promise<Partial<typeof accounts.$inferInsert>> => {
     const kind = data.kind ?? before?.kind ?? "other";
@@ -168,7 +184,7 @@ export async function accountRoutes(app: FastifyInstance) {
   };
 
   app.post("/", async (req) => {
-    const data = await checked(body.parse(req.body));
+    const data = await checked(accountCreateBody.parse(req.body));
     const [row] = await db
       .insert(accounts)
       .values(data as typeof accounts.$inferInsert)
@@ -180,7 +196,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.put("/:id", async (req) => {
     const { id } = idParam.parse(req.params);
     const before = found(await db.select().from(accounts).where(eq(accounts.id, id)), tr("Account"));
-    const data = await checked(body.partial().parse(req.body), before);
+    const data = await checked(accountUpdateBody.parse(req.body), before);
     const [row] = await db.update(accounts).set(data).where(eq(accounts.id, id)).returning();
     await audit(db, "account", id, "update", before, row);
     return sends<Contract.Account>()(found(await listed(eq(accounts.id, id)), tr("Account")));
@@ -198,7 +214,7 @@ export async function accountRoutes(app: FastifyInstance) {
   /** Replaces all values per year of an account. */
   app.put("/:id/years", async (req) => {
     const { id } = idParam.parse(req.params);
-    const { rows } = z.object({ rows: z.array(yearRow).max(200) }).parse(req.body);
+    const { rows } = accountYearsBody.parse(req.body);
     const acc = found(await db.select().from(accounts).where(eq(accounts.id, id)), tr("Account"));
     if (acc.tracking !== "yearly")
       throw new HttpError(400, tr("This account is kept with transactions, not values per year"));
@@ -225,16 +241,7 @@ export async function accountRoutes(app: FastifyInstance) {
   /** Reads a bank export into values per year, for the user to check before saving. */
   app.post("/:id/bank-import", { bodyLimit: 30 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
-    const { content, closingBalance } = z
-      .object({
-        fileName: z.string().max(200).optional(),
-        content: z
-          .string()
-          .min(1)
-          .max(15 * 1024 * 1024),
-        closingBalance: z.string().max(40).optional(),
-      })
-      .parse(req.body);
+    const { content, closingBalance } = bankImportBody.parse(req.body);
     const today = localToday();
     let parsed;
     try {
@@ -269,7 +276,7 @@ export async function accountRoutes(app: FastifyInstance) {
    */
   app.post("/:id/year-statement", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
-    const { pages } = z.object({ pages: statementPages }).parse(req.body);
+    const { pages } = yearStatementBody.parse(req.body);
     return sends<Contract.YearStatement>()(readYearStatement(pages));
   });
 
