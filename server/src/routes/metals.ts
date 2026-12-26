@@ -100,7 +100,7 @@ export async function metalRoutes(app: FastifyInstance) {
         eurPerGram: p ? D(p.priceEur).toFixed(4) : null,
         eurPerOz: p ? D(p.priceEur).mul(TROY_OUNCE_G).toFixed(2) : null,
         changePct24h: p?.changePct24h ? D(p.changePct24h).toFixed(2) : null,
-        fetchedAt: p?.fetchedAt ?? null,
+        fetchedAt: p ? p.fetchedAt.toISOString() : null,
       };
     });
   });
@@ -288,11 +288,14 @@ export async function metalRoutes(app: FastifyInstance) {
         : purchaseChanged
           ? await withSpotAtPurchase({ ...data, spotValueAtPurchaseEur: null })
           : before.spotValueAtPurchaseEur;
-    const [row] = await db
-      .update(metalItems)
-      .set({ ...data, spotValueAtPurchaseEur: spotValue ?? null, updatedAt: new Date() })
-      .where(eq(metalItems.id, id))
-      .returning();
+    const row = found(
+      await db
+        .update(metalItems)
+        .set({ ...data, spotValueAtPurchaseEur: spotValue ?? null, updatedAt: new Date() })
+        .where(eq(metalItems.id, id))
+        .returning(),
+      tr("Item"),
+    );
     await audit(db, "metal_item", id, "update", before, row);
     return row;
   });
