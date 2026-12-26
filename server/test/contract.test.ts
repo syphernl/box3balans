@@ -61,5 +61,8 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Accounts.accountYearsBody>>().toEqualTypeOf<Contract.AccountYearsBody>();
     expectTypeOf<z.input<typeof Accounts.bankImportBody>>().toEqualTypeOf<Contract.BankImportBody>();
     expectTypeOf<z.input<typeof Accounts.yearStatementBody>>().toEqualTypeOf<Contract.YearStatementBody>();
+    expectTypeOf<
+      z.input<typeof Accounts.yearStatementContributionBody>
+    >().toEqualTypeOf<Contract.YearStatementContributionBody>();
   });
 });

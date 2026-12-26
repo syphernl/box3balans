@@ -188,3 +188,20 @@ export interface YearStatementBody {
   /** 1 to 100 pages. */
   pages: { page: number; text: string }[];
 }
+
+/**
+ * Sharing the format of a year statement there's no template for (POST
+ * /api/accounts/:id/year-statement/contribution, ADR 0012): the server makes a file with its layout and
+ * made-up values, for the user to check and attach to an issue themselves. Nothing is saved.
+ */
+export interface YearStatementContributionBody {
+  /** The statement's text, as for reading it (YearStatementBody). */
+  pages: YearStatementBody["pages"];
+  /** The values the user ticked, 1 to 50: where each one is, and what it is. */
+  picked: { page: number; line: string; field: YearField; year: number }[];
+  provider: string;
+  /** Where in the provider's app or website the statement is. */
+  document?: string;
+  /** Kept values the user wants made up as well, as "kind:value". */
+  replace?: string[];
+}

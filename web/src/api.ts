@@ -114,6 +114,7 @@ export type {
   User,
   YearStatement,
   YearStatementBody,
+  YearStatementContributionBody,
 } from "@box3balans/contract";
 
 /** What the server found in the text of a year statement (PDF), for the user to pick from. */

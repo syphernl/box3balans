@@ -100,6 +100,24 @@ const statementPages = z
 
 export const yearStatementBody = z.object({ pages: statementPages });
 
+export const yearStatementContributionBody = z.object({
+  pages: statementPages,
+  picked: z
+    .array(
+      z.object({
+        page: z.number().int().positive(),
+        line: z.string().max(2000),
+        field: z.enum(["valueEur", "inEur", "outEur", "incomeEur", "costsEur"]),
+        year: z.number().int().min(1900).max(2100),
+      }),
+    )
+    .min(1)
+    .max(50),
+  provider: z.string().trim().min(1).max(60),
+  document: z.string().trim().max(300).default(""),
+  replace: z.array(z.string().max(500)).max(1000).default([]),
+});
+
 export async function accountRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
 
@@ -287,25 +305,9 @@ export async function accountRoutes(app: FastifyInstance) {
    */
   app.post("/:id/year-statement/contribution", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
-    const b = z
-      .object({
-        pages: statementPages,
-        picked: z
-          .array(
-            z.object({
-              page: z.number().int().positive(),
-              line: z.string().max(2000),
-              field: z.enum(["valueEur", "inEur", "outEur", "incomeEur", "costsEur"]),
-              year: z.number().int().min(1900).max(2100),
-            }),
-          )
-          .min(1)
-          .max(50),
-        provider: z.string().trim().min(1).max(60),
-        document: z.string().trim().max(300).default(""),
-        replace: z.array(z.string().max(500)).max(1000).default([]),
-      })
-      .parse(req.body);
+    const b = yearStatementContributionBody.parse(req.body);
+    // Its answer is checked when the imports move (#121): the web app's type for it, Contribution,
+    // is shared with /api/import/contribution.
     return pdfContribution({ ...b, avoid: await personalNames(db), version: APP_VERSION });
   });
 

@@ -14,6 +14,7 @@ import {
   type YearField,
   type YearStatement,
   type YearStatementBody,
+  type YearStatementContributionBody,
 } from "../api";
 import { Alert, AmountInput, Badge, Button, Field, Modal, Select, Spinner } from "../components/ui";
 import { readText } from "../files";
@@ -649,16 +650,19 @@ function YearStatementPanel({
           provider={account.provider ?? ""}
           waitFor={shown.some(({ r }) => r.on) ? undefined : t("Tick the right values above first.")}
           make={({ provider, hint, replace }) =>
-            post<Contribution>(`/api/accounts/${account.id}/year-statement/contribution`, {
-              pages,
-              picked: shown
-                .map(({ r }) => r)
-                .filter((r) => r.on)
-                .map((r) => ({ page: r.page, line: r.line, field: r.field, year: r.year })),
-              provider,
-              document: hint,
-              replace,
-            })
+            post<Contribution, YearStatementContributionBody>(
+              `/api/accounts/${account.id}/year-statement/contribution`,
+              {
+                pages,
+                picked: shown
+                  .map(({ r }) => r)
+                  .filter((r) => r.on)
+                  .map((r) => ({ page: r.page, line: r.line, field: r.field, year: r.year })),
+                provider,
+                document: hint,
+                replace,
+              },
+            )
           }
         />
       )}
