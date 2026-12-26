@@ -92,11 +92,14 @@ export type {
   AccountYear,
   AccountYearRow,
   AccountYearsBody,
+  Asset,
+  AssetCandidate,
   AuthState,
   BankImport,
   BankImportBody,
   BankYear,
   Lang,
+  LatestPrice,
   LoginBody,
   Ok,
   PasswordChangeBody,
@@ -116,42 +119,6 @@ export type {
   YearStatementBody,
   YearStatementContributionBody,
 } from "@box3balans/contract";
-
-export interface LatestPrice {
-  price: string;
-  currency: string;
-  priceEur: string;
-  changePct24h: string | null;
-  source: string;
-  fetchedAt: string;
-}
-
-export interface Asset {
-  id: number;
-  assetClass: AssetClass;
-  name: string;
-  symbol: string;
-  isin: string | null;
-  currency: string;
-  priceSource: "yahoo" | "coingecko" | "bitvavo" | "metal" | "fx" | "manual";
-  priceRef: string | null;
-  unit: string;
-  hidden: boolean;
-  terPct: string | null;
-  price: LatestPrice | null;
-  /** A coin swapped for another (NU for T), valued as `ratio` of its successor from `since`. */
-  swappedFor: { symbol: string; name: string; ratio: string; since: string } | null;
-}
-
-export interface AssetCandidate {
-  assetClass: "stock" | "etf" | "crypto";
-  name: string;
-  symbol: string;
-  priceSource: "yahoo" | "coingecko";
-  priceRef: string;
-  exchange?: string;
-  isin?: string;
-}
 
 export interface Transaction {
   id: number;

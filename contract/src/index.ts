@@ -11,3 +11,4 @@ export type * from "./common.js";
 export type * from "./auth.js";
 export type * from "./household.js";
 export type * from "./accounts.js";
+export type * from "./assets.js";

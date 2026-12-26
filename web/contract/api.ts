@@ -34,7 +34,6 @@ import type * as Box3Routes from "../../server/src/routes/box3.js";
 // The routes use the app's dependencies (app.deps), which app.ts adds to Fastify's types.
 import type {} from "../../server/src/app.js";
 import type * as Statement from "../../server/src/import/statement.js";
-import type * as Prices from "../../server/src/prices/types.js";
 import type * as Reconcile from "../../server/src/sync/reconcile.js";
 import type * as Sync from "../../server/src/sync/service.js";
 import type * as Wallets from "../../server/src/wallets/service.js";
@@ -56,7 +55,6 @@ type IncomeSent = ReturnType<typeof AnalyticsRoutes.incomeAnswer>;
 type IncomeEventSent = IncomeSent["events"][number];
 
 export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
-export const assetCandidate: Web.AssetCandidate = sent<Prices.AssetCandidate>();
 export const holding: Web.Holding = sent<Portfolio.Holding>();
 export const summary: Web.Summary = sent<Portfolio.PortfolioSummary>();
 export const metalProduct: Web.MetalProduct = sent<MetalProducts.MetalProduct>();
@@ -88,7 +86,6 @@ export const yearlyOnlyKindBack: YearlyOnlyServer = sent<YearlyOnlyWeb>();
 
 export type FieldsSent = [
   NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
-  NoneMissing<MissingSent<Web.AssetCandidate, Prices.AssetCandidate>>,
   NoneMissing<MissingSent<Web.Holding, Portfolio.Holding>>,
   NoneMissing<MissingSent<Web.Summary, Portfolio.PortfolioSummary>>,
   NoneMissing<MissingSent<Web.MetalProduct, MetalProducts.MetalProduct>>,

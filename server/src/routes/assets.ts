@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { assets, pricesLatest, transactions } from "../db/schema.js";
 import { audit } from "../lib/audit.js";
+import { sends } from "../lib/sent.js";
 import { found, HttpError } from "../lib/errors.js";
 import { currencyCode, decimalString, idParam } from "../lib/validation.js";
 import { coingeckoSearch } from "../prices/coingecko.js";
@@ -74,7 +76,7 @@ export async function assetRoutes(app: FastifyInstance) {
     });
   };
 
-  app.get("/", async () => await listed());
+  app.get("/", async () => sends<Contract.Asset[]>()(await listed()));
 
   // Look up instruments by name, ticker or ISIN (Yahoo) or coin name/symbol (CoinGecko).
   app.get("/search", async (req) => {
@@ -82,7 +84,9 @@ export async function assetRoutes(app: FastifyInstance) {
       .object({ q: z.string().trim().min(1).max(100), kind: z.enum(["securities", "crypto"]) })
       .parse(req.query);
     try {
-      return kind === "crypto" ? await coingeckoSearch(q, prices.fetchFn) : await yahooSearch(q, prices.fetchFn);
+      return sends<Contract.AssetCandidate[]>()(
+        kind === "crypto" ? await coingeckoSearch(q, prices.fetchFn) : await yahooSearch(q, prices.fetchFn),
+      );
     } catch (err) {
       throw new HttpError(502, tr("Search failed: {error}", { error: (err as Error).message }));
     }
@@ -127,7 +131,7 @@ export async function assetRoutes(app: FastifyInstance) {
       .returning();
     await audit(db, "asset", row!.id, "create", null, row);
     if (row!.priceSource !== "manual") await prices.refreshAll([row!.id]);
-    return found(await listed(row!.id), tr("Asset"));
+    return sends<Contract.Asset>()(found(await listed(row!.id), tr("Asset")));
   });
 
   app.put("/:id", async (req) => {
@@ -149,7 +153,7 @@ export async function assetRoutes(app: FastifyInstance) {
     }
     const row = found(await db.update(assets).set(data).where(eq(assets.id, id)).returning(), tr("Asset"));
     await audit(db, "asset", id, "update", before, row);
-    return found(await listed(id), tr("Asset"));
+    return sends<Contract.Asset>()(found(await listed(id), tr("Asset")));
   });
 
   app.post("/:id/price", async (req) => {
@@ -158,7 +162,7 @@ export async function assetRoutes(app: FastifyInstance) {
     const asset = found(await db.select().from(assets).where(eq(assets.id, id)), tr("Asset"));
     if (asset.priceSource !== "manual") throw new HttpError(400, tr("Only manually priced assets accept a price"));
     await prices.setManual(id, price, currency);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 
   app.delete("/:id", async (req) => {
@@ -180,6 +184,6 @@ export async function assetRoutes(app: FastifyInstance) {
     if (settles) throw new HttpError(409, tr("This cash balance is used to settle trades; hide it instead"));
     await db.delete(assets).where(eq(assets.id, id));
     await audit(db, "asset", id, "delete", before, null);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 }
