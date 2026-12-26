@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { accountKind, accounts, accountYears, metalItems, persons, transactions } from "../db/schema.js";
 import { YEARLY_ONLY_KINDS } from "../domain/yearly.js";
@@ -85,7 +85,11 @@ const statementPages = z
 export async function accountRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
 
-  app.get("/", async () => {
+  /**
+   * The accounts as the list shows them: each with how many transactions and items it has, and its
+   * latest value per year (for accounts kept that way). Adding or changing one answers with it the same way.
+   */
+  const listed = async (where?: SQL) => {
     const rows = await db
       .select({
         account: accounts,
@@ -101,6 +105,7 @@ export async function accountRoutes(app: FastifyInstance) {
         >`(select y.value_eur from account_years y where y.account_id = "accounts"."id" and y.value_eur is not null order by y.year desc limit 1)`,
       })
       .from(accounts)
+      .where(where)
       .orderBy(asc(accounts.name));
     return rows.map((r) => ({
       ...r.account,
@@ -109,7 +114,9 @@ export async function accountRoutes(app: FastifyInstance) {
       latestYear: r.latestYear,
       latestValueEur: r.latestValueEur,
     }));
-  });
+  };
+
+  app.get("/", async () => listed());
 
   /**
    * Homes, money lent, debts and insurance policies are kept as values per year. An account with
@@ -165,7 +172,7 @@ export async function accountRoutes(app: FastifyInstance) {
       .values(data as typeof accounts.$inferInsert)
       .returning();
     await audit(db, "account", row!.id, "create", null, row);
-    return row;
+    return found(await listed(eq(accounts.id, row!.id)), tr("Account"));
   });
 
   app.put("/:id", async (req) => {
@@ -174,7 +181,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const data = await checked(body.partial().parse(req.body), before);
     const [row] = await db.update(accounts).set(data).where(eq(accounts.id, id)).returning();
     await audit(db, "account", id, "update", before, row);
-    return row;
+    return found(await listed(eq(accounts.id, id)), tr("Account"));
   });
 
   // ---- Values per year ----

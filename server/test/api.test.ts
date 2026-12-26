@@ -347,6 +347,21 @@ describe("portfolio flow", () => {
     expect(list.find((x) => x.id === b.id).txCount).toBe(3);
   });
 
+  // So the web app has one shape of account: with how many transactions and items it has, and its
+  // latest value per year.
+  it("answers an account added or changed as the list shows it", async () => {
+    t = await createTestApp();
+    const added = json(
+      await t.api("POST", "/api/accounts", { name: "Spaarrekening", kind: "bank", tracking: "yearly" }),
+    );
+    expect(added).toMatchObject({ txCount: 0, itemCount: 0, latestYear: null, latestValueEur: null });
+    await t.api("PUT", `/api/accounts/${added.id}/years`, { rows: [{ year: 2025, valueEur: "12000" }] });
+    const changed = json(await t.api("PUT", `/api/accounts/${added.id}`, { name: "ASN Sparen" }));
+    expect(changed).toMatchObject({ name: "ASN Sparen", latestYear: 2025 });
+    expect(Number(changed.latestValueEur)).toBe(12000);
+    expect(changed).toEqual(json<any[]>(await t.api("GET", "/api/accounts")).find((x) => x.id === added.id));
+  });
+
   it("validates transaction input", async () => {
     t = await createTestApp();
     const res = await t.api("POST", "/api/transactions", {
