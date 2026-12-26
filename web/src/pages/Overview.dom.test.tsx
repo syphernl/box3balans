@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PortfolioView } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { OverviewPage } from "./Overview";
 
@@ -24,10 +26,25 @@ describe("Overview", () => {
   // With only such accounts the overview has no total to compare with: it doesn't call itself empty
   // or say "above", and "New here?" is for someone who hasn't started.
   it("names what's kept as values per year when nothing is tracked with transactions", async () => {
-    const yearlyAccounts = { netEur: "242000.00", year: 2025, yearsDiffer: false, olderLeftOut: true };
-    showPage("/", "/", <OverviewPage />, {
-      "GET /api/portfolio": { holdings: [], summary: { yearlyAccounts } },
+    const nothing = reply<PortfolioView>({
+      holdings: [],
+      summary: {
+        totalEur: "0.00",
+        costEur: "0.00",
+        unrealizedEur: "0.00",
+        realizedEur: "0.00",
+        incomeEur: "0.00",
+        dayChangeEur: "0.00",
+        dayChangePct: null,
+        byClass: { stock: "0.00", etf: "0.00", crypto: "0.00", metal: "0.00", cash: "0.00", other: "0.00" },
+        byAccount: [],
+        periodChanges: [],
+        missingPrices: [],
+        warnings: [],
+        yearlyAccounts: { netEur: "242000.00", year: 2025, yearsDiffer: false, olderLeftOut: true },
+      },
     });
+    showPage("/", "/", <OverviewPage />, { "GET /api/portfolio": nothing });
     expect(await screen.findByText("Nog niets dat met transacties wordt gevolgd")).toBeTruthy();
     const line = screen.getByText(/Je rekeningen met waarden per jaar/);
     expect(line.textContent).toMatch(/netto €\s242\.000 op 1 januari 2025\./);
