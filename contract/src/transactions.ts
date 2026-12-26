@@ -5,7 +5,8 @@ import type { AssetClass, TxType } from "./common.js";
 /**
  * A transaction as stored: what adding or changing one sends back (POST /api/transactions, PUT
  * /api/transactions/:id), and recording a transfer for each of its legs, the one out first (POST
- * /api/transactions/transfer). The list adds the names of its asset and account (Transaction).
+ * /api/transactions/transfer). The list adds its asset's name, symbol and class, and its account's name
+ * (Transaction).
  */
 export interface StoredTransaction {
   id: number;
@@ -30,14 +31,17 @@ export interface StoredTransaction {
   transferGroup: string | null;
   /** For a buy, sell or dividend: the cash its cash side is booked against, on the same account, in `currency`. */
   settleAssetId: number | null;
-  /** Its id where it came from (a provider, a blockchain or a file), so a later sync or import doesn't add it again. */
+  /**
+   * What it's known by where it came from, so a later sync or import doesn't add it again: a provider's
+   * or blockchain's id; for a file, its id column, or else a hash of the line.
+   */
   externalId: string | null;
   /** Entered here ("manual"), imported from a file ("csv"), from a connection ("api") or from a wallet ("chain"). */
   source: "manual" | "csv" | "api" | "chain";
   notes: string | null;
 }
 
-/** A transaction as the list has it: with the names of its asset and account. */
+/** A transaction as the list has it: with its asset's name, symbol and class, and its account's name. */
 export interface Transaction extends StoredTransaction {
   assetName: string;
   assetSymbol: string;
@@ -84,7 +88,10 @@ export interface TransactionCreateBody {
   price?: string | number;
   /** Left out when adding: EUR. */
   currency?: string;
-  /** EUR per unit of `currency`. Left out when adding: the ECB rate of that day (1 for EUR). */
+  /**
+   * EUR per unit of `currency`. Left out when adding: an ECB rate for that day (in UTC), or one from up to
+   * 4 days before (weekends, holidays); 1 for EUR.
+   */
   fxRate?: string | number;
   /** Left out when adding: 0. */
   feeEur?: string | number;
@@ -115,7 +122,10 @@ export interface TransferCreateBody {
   occurredAt: string;
   /** What was sent, more than 0. */
   quantity: string | number;
-  /** What arrived, if less (a network fee paid in the asset). Left out: quantity. */
+  /**
+   * What arrived, when a network fee paid in the asset made it less than quantity (not checked). Left
+   * out: quantity.
+   */
   receivedQuantity?: string | number;
   /** On the leg out. Left out: 0. */
   feeEur?: string | number;

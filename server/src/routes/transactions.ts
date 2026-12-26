@@ -66,12 +66,14 @@ export const transactionCreateBody = z
     }
   });
 
+const positiveQuantity = decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") });
+
 export const transferCreateBody = z.object({
   fromAccountId: z.number().int().positive(),
   toAccountId: z.number().int().positive(),
   assetId: z.number().int().positive(),
   occurredAt: z.coerce.date<string>(),
-  quantity: decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") }),
+  quantity: positiveQuantity,
   // Quantity received may be lower than sent (network fee paid in the asset).
   receivedQuantity: decimalString.optional(),
   feeEur: decimalString.default("0"),
@@ -81,7 +83,7 @@ export const transferCreateBody = z.object({
 // Keep transfer legs consistent: only date, quantity, fee and notes are editable per leg.
 export const transferLegUpdateBody = z.object({
   occurredAt: z.coerce.date<string>().optional(),
-  quantity: decimalString.refine((v) => D(v).gt(0), { error: () => tr("Quantity must be > 0") }).optional(),
+  quantity: positiveQuantity.optional(),
   feeEur: decimalString.optional(),
   notes: z.string().max(2000).nullish(),
 });

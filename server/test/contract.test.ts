@@ -78,5 +78,10 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Transactions.transactionCreateBody>>().toEqualTypeOf<Contract.TransactionCreateBody>();
     expectTypeOf<z.input<typeof Transactions.transferCreateBody>>().toEqualTypeOf<Contract.TransferCreateBody>();
     expectTypeOf<z.input<typeof Transactions.transferLegUpdateBody>>().toEqualTypeOf<Contract.TransferLegUpdateBody>();
+    // Changing one has no schema of its own: the route checks the stored transaction with the body over
+    // it against the adding schema.
+    expectTypeOf<
+      Partial<z.input<typeof Transactions.transactionCreateBody>>
+    >().toEqualTypeOf<Contract.TransactionUpdateBody>();
   });
 });
