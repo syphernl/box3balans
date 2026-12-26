@@ -26,7 +26,7 @@ describe("Overview", () => {
   // With only such accounts the overview has no total to compare with: it doesn't call itself empty
   // or say "above", and "New here?" is for someone who hasn't started.
   it("names what's kept as values per year when nothing is tracked with transactions", async () => {
-    const nothing = reply<PortfolioView>({
+    const onlyYearlyAccounts = reply<PortfolioView>({
       holdings: [],
       summary: {
         totalEur: "0.00",
@@ -44,7 +44,7 @@ describe("Overview", () => {
         yearlyAccounts: { netEur: "242000.00", year: 2025, yearsDiffer: false, olderLeftOut: true },
       },
     });
-    showPage("/", "/", <OverviewPage />, { "GET /api/portfolio": nothing });
+    showPage("/", "/", <OverviewPage />, { "GET /api/portfolio": onlyYearlyAccounts });
     expect(await screen.findByText("Nog niets dat met transacties wordt gevolgd")).toBeTruthy();
     const line = screen.getByText(/Je rekeningen met waarden per jaar/);
     expect(line.textContent).toMatch(/netto €\s242\.000 op 1 januari 2025\./);

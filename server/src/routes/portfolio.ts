@@ -1,14 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import type * as Contract from "@box3balans/contract";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { settings } from "../db/schema.js";
 import { buildPortfolio } from "../domain/portfolio.js";
 import { str } from "../lib/decimal.js";
 import { HttpError, notInDemo } from "../lib/errors.js";
 import { currencyCode, isoDay } from "../lib/validation.js";
 import { sends } from "../lib/sent.js";
-import { REFRESH_STATUS_KEY, type RefreshResult } from "../prices/service.js";
+import { lastRefreshStatus } from "../prices/service.js";
 import { refreshAndSnapshot, staleAfterMs } from "../jobs/scheduler.js";
 
 export async function portfolioRoutes(app: FastifyInstance) {
@@ -20,9 +18,7 @@ export async function portfolioRoutes(app: FastifyInstance) {
   });
 
   app.get("/prices/status", async () => {
-    const [row] = await db.select().from(settings).where(eq(settings.key, REFRESH_STATUS_KEY));
-    // Stored by PriceService.refreshAll; one stored by an older version may lack its optional fields.
-    const status = (row?.value ?? null) as RefreshResult | null;
+    const status = await lastRefreshStatus(db);
     return sends<Contract.PriceStatus>()({ status, intervalMinutes: config.PRICE_REFRESH_MINUTES });
   });
 

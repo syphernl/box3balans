@@ -32,9 +32,9 @@ export interface Holding {
   incomeEur: string;
   feesEur: string;
   /**
-   * For a holding bought in one foreign currency: that currency, and the unrealized gain split into
-   * the part from the price moving (at the exchange rate you paid) and the part from the currency
-   * moving. Null otherwise.
+   * For a holding you hold, bought in one foreign currency and priced in it: that currency, and the
+   * unrealized gain split into the part from the price moving (at the exchange rate you paid) and the
+   * part from the currency moving. Null otherwise, and for cash and physical metal.
    */
   localCurrency: string | null;
   priceEffectEur: string | null;
@@ -53,7 +53,7 @@ export interface Holding {
   accounts: { accountId: number; accountName: string; quantity: string; valueEur: string; costEur: string }[];
 }
 
-/** The portfolio's totals. Hidden assets are left out. */
+/** The portfolio's totals. Assets you hid are left out, here and in the holdings; physical metal counts anyway. */
 export interface Summary {
   totalEur: string;
   /** What the open positions cost, cash left out. */
@@ -108,14 +108,14 @@ export interface RefreshStatus {
 /** The last refresh of all prices (GET /api/prices/status): null before the first. */
 export interface PriceStatus {
   status: RefreshStatus | null;
-  /** How often prices refresh by themselves. */
+  /** How often prices refresh by themselves: the setting, also when they don't (the demo, the scheduler off). */
   intervalMinutes: number;
 }
 
 /** EUR per unit of a currency (GET /api/fx), for filling in a transaction's exchange rate. */
 export interface FxRate {
   currency: string;
-  /** The day asked for; null for the latest. */
+  /** The day asked for (null: the latest), not the rate's own: that can be up to 4 days earlier. */
   date: string | null;
   eurPerUnit: string;
 }

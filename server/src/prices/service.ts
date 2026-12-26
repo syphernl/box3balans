@@ -25,6 +25,15 @@ export interface RefreshResult {
 
 export const REFRESH_STATUS_KEY = "price_refresh_status";
 
+/**
+ * The last refresh of all prices, as refreshAll stored it; null before the first. One stored by an
+ * older version may lack the optional fields.
+ */
+export async function lastRefreshStatus(db: DB): Promise<RefreshResult | null> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, REFRESH_STATUS_KEY));
+  return (row?.value ?? null) as RefreshResult | null;
+}
+
 export const today = () => new Date().toISOString().slice(0, 10);
 
 export class PriceService {

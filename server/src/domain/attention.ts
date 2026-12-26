@@ -15,7 +15,7 @@ import { isAutomatic, listBackups } from "../backup/backup.js";
 import { getBackupStatus } from "../backup/status.js";
 import { D } from "../lib/decimal.js";
 import { localToday } from "../lib/time.js";
-import { REFRESH_STATUS_KEY, type RefreshResult } from "../prices/service.js";
+import { lastRefreshStatus, type RefreshResult } from "../prices/service.js";
 import type { BackfillResult } from "../jobs/backfill.js";
 import { buildPortfolio } from "./portfolio.js";
 import { loadLedger } from "./portfolio.js";
@@ -102,11 +102,11 @@ export async function collectIssues(
   deps: AttentionDeps,
   opts: { includeDismissed?: boolean } = {},
 ): Promise<Issue[]> {
-  const [accountRows, conns, addrs, statusRow] = await Promise.all([
+  const [accountRows, conns, addrs, status] = await Promise.all([
     db.select().from(accounts),
     db.select().from(integrations),
     db.select().from(walletAddresses),
-    db.select().from(settings).where(eq(settings.key, REFRESH_STATUS_KEY)),
+    lastRefreshStatus(db),
   ]);
   const ctx: CheckContext = {
     db,
@@ -121,7 +121,7 @@ export async function collectIssues(
     ...syncIssues(ctx, conns, addrs),
     ...(await peildatumIssues(db)),
     ...(await statementIssues(ctx)),
-    ...(await priceIssues(ctx, statusRow[0]?.value as RefreshResult | undefined)),
+    ...(await priceIssues(ctx, status ?? undefined)),
     ...(await dataIssues(ctx)),
     ...(await updateIssues(db)),
     ...rulesIssues(),
