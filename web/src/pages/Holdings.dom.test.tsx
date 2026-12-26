@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AssetCandidate } from "../api";
+import type { Asset, AssetCandidate, AssetCreateBody } from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AssetsPage } from "./Assets";
@@ -16,6 +16,24 @@ afterEach(() => {
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
+/** The answer to adding an asset: the asset as the list has it, here without a price yet. */
+const added = (id: number) =>
+  reply<Asset, AssetCreateBody>((b) => ({
+    id,
+    assetClass: b.assetClass,
+    name: b.name,
+    symbol: b.symbol,
+    isin: b.isin ?? null,
+    currency: b.currency ?? "EUR",
+    priceSource: b.priceSource,
+    priceRef: b.priceRef ?? null,
+    unit: b.unit ?? "unit",
+    hidden: false,
+    terPct: null,
+    price: null,
+    swappedFor: null,
+  }));
+
 describe("Assets page", () => {
   it("finds a fund at the price source, adds it, and offers to record the purchase", async () => {
     const candidate = reply<AssetCandidate>({
@@ -29,7 +47,7 @@ describe("Assets page", () => {
     });
     const api = showPage("/assets", "assets", <AssetsPage />, {
       "GET /api/assets/search": [candidate],
-      "POST /api/assets": (b: unknown) => ({ id: 50, currency: "EUR", hidden: false, unit: "pcs", ...(b as object) }),
+      "POST /api/assets": added(50),
     });
     fireEvent.click(await screen.findByRole("button", { name: /Belegging toevoegen/ }));
     const dialog = await screen.findByRole("dialog");
@@ -57,7 +75,7 @@ describe("Assets page: cash and your own assets", () => {
 
   it("adds a currency as cash, valued at the ECB rate, without a purchase after", async () => {
     const api = showPage("/assets", "assets", <AssetsPage />, {
-      "POST /api/assets": (b: unknown) => ({ id: 51, hidden: false, unit: "pcs", ...(b as object) }),
+      "POST /api/assets": added(51),
     });
     const dialog = await open();
     fireEvent.click(within(dialog).getByRole("tab", { name: "Contant" }));
@@ -76,7 +94,7 @@ describe("Assets page: cash and your own assets", () => {
 
   it("adds an asset with a price you set yourself, then offers to record the purchase", async () => {
     const api = showPage("/assets", "assets", <AssetsPage />, {
-      "POST /api/assets": (b: unknown) => ({ id: 52, hidden: false, unit: "pcs", ...(b as object) }),
+      "POST /api/assets": added(52),
     });
     const dialog = await open();
     fireEvent.click(within(dialog).getByRole("tab", { name: "Handmatig" }));

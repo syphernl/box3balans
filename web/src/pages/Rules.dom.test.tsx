@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Asset } from "../api";
+import { reply } from "../test/api";
 import demo from "../test/demo.fixture.json";
 import { showPage } from "../test/pages";
 import { AssetsPage } from "./Assets";
@@ -60,8 +62,9 @@ describe("editing an asset", () => {
 
   it("sets the price of an asset without a price feed, and deletes it after you confirm", async () => {
     vi.stubGlobal("confirm", () => true);
-    const manual = {
-      ...demo["/api/assets"].find((a) => a.id === 7)!,
+    const assets = demo["/api/assets"] as Asset[];
+    const manual: Asset = {
+      ...assets.find((a) => a.id === 7)!,
       id: 90,
       name: "Wijnkist",
       symbol: "WIJN",
@@ -72,7 +75,7 @@ describe("editing an asset", () => {
       price: null,
     };
     const api = showPage("/assets", "assets", <AssetsPage />, {
-      "GET /api/assets": [...demo["/api/assets"], manual],
+      "GET /api/assets": reply<Asset[]>([...assets, manual]),
     });
     fireEvent.click(await screen.findByRole("button", { name: /^Wijnkist/ }));
     let dialog = await screen.findByRole("dialog", { name: "WIJN bewerken" });
