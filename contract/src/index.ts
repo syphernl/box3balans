@@ -1,7 +1,8 @@
 /**
- * The API between server and web app: what each route sends and what each request carries, as JSON
- * (amounts, quantities and dates are strings). Types only: server and web use `import type`, so
- * nothing here is ever run or bundled, and this file imports nothing from either side.
+ * The API between server and web app: what each route sends and what each request carries, as JSON.
+ * In what the routes send, amounts, quantities and dates are strings; a request may give an amount as
+ * a number too, where the server's zod schema takes one. Types only: server and web use `import type`,
+ * so nothing here is ever run or bundled, and this file imports nothing from either side.
  *
  * See docs/adr/0014-api-types-in-een-eigen-workspace.md. The types move here one group of routes at
  * a time (#121).

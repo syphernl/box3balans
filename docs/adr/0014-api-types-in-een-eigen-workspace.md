@@ -7,7 +7,7 @@ Tot nu toe hield de web-app eigen kopieën bij van wat de server stuurt, en verg
 Daarom staan de types van de API voortaan in een eigen workspace, **`contract`** (pakket `@box3balans/contract`), naast `server` en `web` ([#121](https://github.com/zenonymous/box3balans/issues/121)). Het bevat alleen types:
 
 - **Alleen `import type`.** Server en web importeren er alleen types uit, en het contract importeert niets uit server of web. Bij het compileren verdwijnen die imports, dus het runtime-image heeft het pakket niet nodig: de build kopieert het, het runtime-image krijgt alleen zijn `package.json`, zodat `npm ci` bij de lockfile past. Dat dwingt een lintregel af, ook voor `import()` en paden naar de map zelf.
-- **Het contract beschrijft JSON.** Bedragen, aantallen en datums zijn strings, zoals ze over de lijn gaan.
+- **Het contract beschrijft JSON.** In wat de server stuurt, zijn bedragen, aantallen en datums strings, zoals ze over de lijn gaan. Een request mag een bedrag ook als getal geven, waar het zod-schema van de server dat aanneemt.
 - **De server controleert aan de rand.** Een route legt wat ze stuurt, na de omzetting naar JSON, naast het type uit het contract. De domeinmodules importeren het contract niet en houden hun eigen types en namen, zodat ze intern kunnen veranderen zolang de route de afgesproken vorm stuurt.
 - **De web-app haalt alles uit haar eigen API-module**, die de types uit het contract opnieuw exporteert. Pagina's merken de verhuizing niet.
 - **Ook wat de web-app stuurt.** De bodies van POST en PUT staan in het contract. De server blijft ze met zod controleren; een typetest houdt het zod-schema en het type in het contract gelijk.

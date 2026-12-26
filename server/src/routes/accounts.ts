@@ -1,6 +1,6 @@
 import type * as Contract from "@box3balans/contract";
 import type { FastifyInstance } from "fastify";
-import { and, asc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { accountKind, accounts, accountYears, metalItems, persons, transactions } from "../db/schema.js";
 import { YEARLY_ONLY_KINDS } from "../domain/yearly.js";
@@ -122,10 +122,11 @@ export async function accountRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
 
   /**
-   * The accounts as the list shows them: each with how many transactions and items it has, and its
-   * latest value per year (for accounts kept that way). Adding or changing one answers with it the same way.
+   * The accounts as the list shows them, or only the one with this id: each with how many transactions
+   * and items it has, and its latest value per year (for accounts kept that way). Adding or changing one
+   * answers with it the same way.
    */
-  const listed = async (where?: SQL) => {
+  const listed = async (id?: number) => {
     const rows = await db
       .select({
         account: accounts,
@@ -141,7 +142,7 @@ export async function accountRoutes(app: FastifyInstance) {
         >`(select y.value_eur from account_years y where y.account_id = "accounts"."id" and y.value_eur is not null order by y.year desc limit 1)`,
       })
       .from(accounts)
-      .where(where)
+      .where(id === undefined ? undefined : eq(accounts.id, id))
       .orderBy(asc(accounts.name));
     return rows.map((r) => ({
       ...r.account,
@@ -208,7 +209,7 @@ export async function accountRoutes(app: FastifyInstance) {
       .values(data as typeof accounts.$inferInsert)
       .returning();
     await audit(db, "account", row!.id, "create", null, row);
-    return sends<Contract.Account>()(found(await listed(eq(accounts.id, row!.id)), tr("Account")));
+    return sends<Contract.Account>()(found(await listed(row!.id), tr("Account")));
   });
 
   app.put("/:id", async (req) => {
@@ -217,7 +218,7 @@ export async function accountRoutes(app: FastifyInstance) {
     const data = await checked(accountUpdateBody.parse(req.body), before);
     const row = found(await db.update(accounts).set(data).where(eq(accounts.id, id)).returning(), tr("Account"));
     await audit(db, "account", id, "update", before, row);
-    return sends<Contract.Account>()(found(await listed(eq(accounts.id, id)), tr("Account")));
+    return sends<Contract.Account>()(found(await listed(id), tr("Account")));
   });
 
   // ---- Values per year ----

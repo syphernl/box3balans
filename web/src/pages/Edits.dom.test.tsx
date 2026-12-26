@@ -86,7 +86,13 @@ describe("editing accounts", () => {
 
 describe("a year statement of several accounts", () => {
   it("shows the debt's lines, keeps one amount per year and column, and counts a negative balance as owed", async () => {
-    const line = (group: string, year: number, field: YearField, amount: string, sure: boolean) => ({
+    const line = (
+      group: string,
+      year: number,
+      field: YearField,
+      amount: string,
+      sure: boolean,
+    ): YearStatement["found"][number] => ({
       year,
       field,
       amount,

@@ -30,6 +30,18 @@ const kept = ({ details = {}, ...r }: AccountYearRow): AccountYear => ({
   details: { ...details, rentEur: amountText(details.rentEur), taxWithheldEur: amountText(details.taxWithheldEur) },
 });
 
+/** The demo's values per year of account 7, kept like the server does: a PUT replaces them all. */
+const keptYears = () => {
+  let stored = (demo["/api/accounts/7/years"] as AccountYear[]).map((r) => ({ ...r }));
+  return {
+    stored: () => stored,
+    routes: {
+      "GET /api/accounts/7/years": reply<AccountYear[]>(() => stored),
+      "PUT /api/accounts/7/years": reply<AccountYear[], AccountYearsBody>((body) => (stored = body.rows.map(kept))),
+    },
+  };
+};
+
 describe("Start wizard", () => {
   it("walks from the household to the accounts, their values on 1 January and the box 3 estimate", async () => {
     const api = showPage("/start?year=2025", "start", <StartPage />);
@@ -70,12 +82,8 @@ describe("Start wizard", () => {
   });
 
   it("keeps both values when you leave two fields in quick succession", async () => {
-    // Like the server: a PUT replaces the account's values per year.
-    let stored = (demo["/api/accounts/7/years"] as AccountYear[]).map((r) => ({ ...r }));
-    showPage("/start?step=values&year=2025", "start", <StartPage />, {
-      "GET /api/accounts/7/years": reply<AccountYear[]>(() => stored),
-      "PUT /api/accounts/7/years": reply<AccountYear[], AccountYearsBody>((body) => (stored = body.rows.map(kept))),
-    });
+    const years = keptYears();
+    showPage("/start?step=values&year=2025", "start", <StartPage />, years.routes);
     const asn = (await screen.findByText("ASN Sparen")).closest("li")!;
     const first = await within(asn).findByLabelText("1 januari 2025");
     await waitFor(() => expect((first as HTMLInputElement).disabled).toBe(false));
@@ -86,7 +94,7 @@ describe("Start wizard", () => {
     fireEvent.blur(second);
     await waitFor(() => expect(within(asn).getByText(/Opgeslagen/)).toBeTruthy());
     await waitFor(() =>
-      expect(Object.fromEntries(stored.map((r) => [r.year, r.valueEur]))).toMatchObject({
+      expect(Object.fromEntries(years.stored().map((r) => [r.year, r.valueEur]))).toMatchObject({
         2025: "30000",
         2026: "31000",
       }),
@@ -94,12 +102,9 @@ describe("Start wizard", () => {
   });
 
   it("puts a value back when you change it and change it back before the first save is done", async () => {
-    let stored = (demo["/api/accounts/7/years"] as AccountYear[]).map((r) => ({ ...r }));
-    const was = stored.find((r) => r.year === 2025)!.valueEur;
-    showPage("/start?step=values&year=2025", "start", <StartPage />, {
-      "GET /api/accounts/7/years": reply<AccountYear[]>(() => stored),
-      "PUT /api/accounts/7/years": reply<AccountYear[], AccountYearsBody>((body) => (stored = body.rows.map(kept))),
-    });
+    const years = keptYears();
+    const was = years.stored().find((r) => r.year === 2025)!.valueEur;
+    showPage("/start?step=values&year=2025", "start", <StartPage />, years.routes);
     const asn = (await screen.findByText("ASN Sparen")).closest("li")!;
     const field = await within(asn).findByLabelText("1 januari 2025");
     await waitFor(() => expect((field as HTMLInputElement).disabled).toBe(false));
@@ -109,6 +114,6 @@ describe("Start wizard", () => {
     fireEvent.change(field, { target: { value: shown } });
     fireEvent.blur(field);
     await waitFor(() => expect(within(asn).getByText(/Opgeslagen/)).toBeTruthy());
-    await waitFor(() => expect(Number(stored.find((r) => r.year === 2025)!.valueEur)).toBe(Number(was)));
+    await waitFor(() => expect(Number(years.stored().find((r) => r.year === 2025)!.valueEur)).toBe(Number(was)));
   });
 });

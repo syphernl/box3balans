@@ -7,7 +7,7 @@ Until now the web app kept its own copies of what the server sends, and a check 
 So the API's types now live in a workspace of their own, **`contract`** (package `@box3balans/contract`), next to `server` and `web` ([#121](https://github.com/zenonymous/box3balans/issues/121)). It holds types only:
 
 - **`import type` only.** Server and web import nothing but types from it, and the contract imports nothing from server or web. Those imports disappear when compiling, so the runtime image doesn't need the package: the build copies it, and the runtime image gets only its `package.json`, so `npm ci` matches the lockfile. A lint rule enforces this, for `import()` and paths into the folder too.
-- **The contract describes JSON.** Amounts, quantities and dates are strings, as they go over the wire.
+- **The contract describes JSON.** In what the server sends, amounts, quantities and dates are strings, as they go over the wire. A request may give an amount as a number too, where the server's zod schema takes one.
 - **The server checks at the edge.** A route compares what it sends, after conversion to JSON, with the type from the contract. The domain modules don't import the contract and keep their own types and names, so they can change inside as long as the route sends the agreed shape.
 - **The web app takes everything from its own API module**, which re-exports the contract's types. Pages don't notice the move.
 - **What the web app sends, too.** The bodies of POST and PUT are in the contract. The server keeps checking them with zod; a type test keeps the zod schema and the contract's type equal.

@@ -189,27 +189,29 @@ export function YearsModal({ account, onClose }: { account: Account; onClose: ()
     try {
       const num = (v: string, label: string) => (v.trim() ? toApiNumber(v, label) : "0");
       const property = account.kind === "property";
-      const body = draft.map((r): AccountYearRow => ({
-        year: r.year,
-        valueEur: r.valueEur.trim() ? toApiNumber(r.valueEur, `${cols.value} ${r.year}`) : null,
-        inEur: num(r.inEur, `${cols.in} ${r.year}`),
-        outEur: num(r.outEur, `${cols.out} ${r.year}`),
-        incomeEur: num(r.incomeEur, `${cols.income} ${r.year}`),
-        costsEur: num(r.costsEur, `${cols.costs} ${r.year}`),
-        // Each field written out, so its name is checked (a conditional spread's aren't); undefined
-        // where it doesn't apply, which JSON leaves out.
-        details: {
-          rented: property ? r.rented : undefined,
-          rentEur: property && r.rented ? num(r.rentEur, `${t("Yearly rent")} ${r.year}`) : undefined,
-          relatedBelowMarket: property && r.rented && r.relatedBelowMarket ? true : undefined,
-          taxWithheldEur: r.taxWithheldEur.trim()
-            ? num(r.taxWithheldEur, `${t("Tax withheld abroad")} ${r.year}`)
-            : undefined,
-          taxCountry: r.taxWithheldEur.trim() ? r.taxCountry || undefined : undefined,
-          source: r.source || undefined,
-        },
-      }));
-      await put<AccountYear[], AccountYearsBody>(`/api/accounts/${account.id}/years`, { rows: body });
+      const rows = draft.map((r): AccountYearRow => {
+        const rented = property && r.rented;
+        const withheld = !!r.taxWithheldEur.trim();
+        return {
+          year: r.year,
+          valueEur: r.valueEur.trim() ? toApiNumber(r.valueEur, `${cols.value} ${r.year}`) : null,
+          inEur: num(r.inEur, `${cols.in} ${r.year}`),
+          outEur: num(r.outEur, `${cols.out} ${r.year}`),
+          incomeEur: num(r.incomeEur, `${cols.income} ${r.year}`),
+          costsEur: num(r.costsEur, `${cols.costs} ${r.year}`),
+          // Each field written out, so its name is checked (a conditional spread's aren't); undefined
+          // where it doesn't apply, which JSON leaves out.
+          details: {
+            rented: property ? r.rented : undefined,
+            rentEur: rented ? num(r.rentEur, `${t("Yearly rent")} ${r.year}`) : undefined,
+            relatedBelowMarket: rented && r.relatedBelowMarket ? true : undefined,
+            taxWithheldEur: withheld ? num(r.taxWithheldEur, `${t("Tax withheld abroad")} ${r.year}`) : undefined,
+            taxCountry: withheld ? r.taxCountry || undefined : undefined,
+            source: r.source || undefined,
+          },
+        };
+      });
+      await put<AccountYear[], AccountYearsBody>(`/api/accounts/${account.id}/years`, { rows });
       await qc.invalidateQueries({ queryKey: ["account-years", account.id] });
       await invalidate();
       onClose();

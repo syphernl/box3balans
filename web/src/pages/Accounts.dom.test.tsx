@@ -18,6 +18,12 @@ const rowOf = async (name: string) => (await screen.findByText(name)).closest("t
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
+/** The demo's accounts, with ASN Sparen held abroad. */
+const asnAbroad = () =>
+  reply<Account[]>(
+    (demo["/api/accounts"] as Account[]).map((a): Account => (a.name === "ASN Sparen" ? { ...a, foreign: true } : a)),
+  );
+
 describe("Accounts page", () => {
   it("counts what a place for physical metal holds, without a count of zero transactions", async () => {
     showPage("/accounts", "accounts", <AccountsPage />);
@@ -95,8 +101,7 @@ describe("Accounts page", () => {
     expect(within(dialog).queryByLabelText("Ingehouden in het buitenland 2025")).toBeNull();
     cleanup();
 
-    const accounts = demo["/api/accounts"].map((a) => (a.name === "ASN Sparen" ? { ...a, foreign: true } : a));
-    const api = showPage("/accounts", "accounts", <AccountsPage />, { "GET /api/accounts": accounts });
+    const api = showPage("/accounts", "accounts", <AccountsPage />, { "GET /api/accounts": asnAbroad() });
     fireEvent.click(within(await rowOf("ASN Sparen")).getByRole("button", { name: /Waarden per jaar/ }));
     dialog = await screen.findByRole("dialog");
     fireEvent.change(await within(dialog).findByLabelText("Ingehouden in het buitenland 2025"), {
@@ -111,8 +116,7 @@ describe("Accounts page", () => {
   });
 
   it("says when the tax withheld abroad isn't a number, and saves nothing", async () => {
-    const accounts = demo["/api/accounts"].map((a) => (a.name === "ASN Sparen" ? { ...a, foreign: true } : a));
-    const api = showPage("/accounts", "accounts", <AccountsPage />, { "GET /api/accounts": accounts });
+    const api = showPage("/accounts", "accounts", <AccountsPage />, { "GET /api/accounts": asnAbroad() });
     fireEvent.click(within(await rowOf("ASN Sparen")).getByRole("button", { name: /Waarden per jaar/ }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(await within(dialog).findByLabelText("Ingehouden in het buitenland 2025"), {

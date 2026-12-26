@@ -128,20 +128,20 @@ export interface AccountCreateBody {
   provider?: string | null;
   notes?: string | null;
   archived?: boolean;
-  /** Left out: with transactions. The kinds kept as values per year always are. */
+  /** Left out when adding: with transactions. The kinds kept as values per year always are. */
   tracking?: Account["tracking"];
-  /** Left out: yours. */
+  /** Left out when adding: yours. */
   owner?: AccountOwner;
   /** With owner "child": which child in the household. */
   ownerChildId?: number | null;
-  /** With owner "joint": your share in percent, 0 to 100. Left out: 50. */
+  /** With owner "joint": your share in percent, 0 to 100. Left out when adding: 50. */
   jointSelfPct?: number;
   foreign?: boolean;
 }
 
 /**
- * Changing an account (PUT /api/accounts/:id): the fields given change. One with transactions or
- * items can't switch to values per year.
+ * Changing an account (PUT /api/accounts/:id): the fields given change, the others stay as they are.
+ * One with transactions or items can't switch to values per year.
  */
 export type AccountUpdateBody = Partial<AccountCreateBody>;
 
