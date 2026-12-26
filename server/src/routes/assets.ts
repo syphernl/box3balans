@@ -13,7 +13,8 @@ import { yahooQuote, yahooSearch } from "../prices/yahoo.js";
 import { tr } from "../i18n/index.js";
 import { displayName, isBuiltin } from "../db/seed.js";
 
-const createBody = z.object({
+// What each route takes. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const assetCreateBody = z.object({
   assetClass: z.enum(["stock", "etf", "crypto", "metal", "cash", "other"]),
   name: z.string().trim().min(1).max(200),
   symbol: z.string().trim().min(1).max(40),
@@ -31,7 +32,7 @@ const createBody = z.object({
   contract: z.string().trim().max(200).nullish(),
 });
 
-const updateBody = z.object({
+export const assetUpdateBody = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   symbol: z.string().trim().min(1).max(40).optional(),
   isin: z.string().trim().toUpperCase().nullish(),
@@ -46,6 +47,8 @@ const updateBody = z.object({
     })
     .optional(),
 });
+
+export const assetPriceBody = z.object({ price: decimalString, currency: currencyCode });
 
 export async function assetRoutes(app: FastifyInstance) {
   const { db, prices } = app.deps;
@@ -93,7 +96,7 @@ export async function assetRoutes(app: FastifyInstance) {
   });
 
   app.post("/", async (req) => {
-    const data = createBody.parse(req.body);
+    const data = assetCreateBody.parse(req.body);
     let currency = data.currency ?? "EUR";
     let priceRef = data.priceRef ?? null;
     let unit = data.unit ?? "unit";
@@ -136,7 +139,7 @@ export async function assetRoutes(app: FastifyInstance) {
 
   app.put("/:id", async (req) => {
     const { id } = idParam.parse(req.params);
-    const data = updateBody.parse(req.body);
+    const data = assetUpdateBody.parse(req.body);
     const before = found(await db.select().from(assets).where(eq(assets.id, id)), tr("Asset"));
     // Built-in assets keep their (English) name and symbol; they're shown translated.
     if (displayName(before) !== before.name || isBuiltin(before)) {
@@ -158,7 +161,7 @@ export async function assetRoutes(app: FastifyInstance) {
 
   app.post("/:id/price", async (req) => {
     const { id } = idParam.parse(req.params);
-    const { price, currency } = z.object({ price: decimalString, currency: currencyCode }).parse(req.body);
+    const { price, currency } = assetPriceBody.parse(req.body);
     const asset = found(await db.select().from(assets).where(eq(assets.id, id)), tr("Asset"));
     if (asset.priceSource !== "manual") throw new HttpError(400, tr("Only manually priced assets accept a price"));
     await prices.setManual(id, price, currency);

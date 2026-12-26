@@ -8,6 +8,7 @@ import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
+import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
 
@@ -64,5 +65,11 @@ describe("what the requests carry", () => {
     expectTypeOf<
       z.input<typeof Accounts.yearStatementContributionBody>
     >().toEqualTypeOf<Contract.YearStatementContributionBody>();
+  });
+
+  it("assets", () => {
+    expectTypeOf<z.input<typeof Assets.assetCreateBody>>().toEqualTypeOf<Contract.AssetCreateBody>();
+    expectTypeOf<z.input<typeof Assets.assetUpdateBody>>().toEqualTypeOf<Contract.AssetUpdateBody>();
+    expectTypeOf<z.input<typeof Assets.assetPriceBody>>().toEqualTypeOf<Contract.AssetPriceBody>();
   });
 });

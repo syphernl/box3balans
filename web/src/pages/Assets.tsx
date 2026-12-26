@@ -1,6 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { del, get, post, put, type Asset, type AssetCandidate, type AssetClass } from "../api";
+import {
+  del,
+  get,
+  post,
+  put,
+  type Asset,
+  type AssetCandidate,
+  type AssetClass,
+  type AssetCreateBody,
+  type AssetPriceBody,
+  type AssetUpdateBody,
+  type Ok,
+} from "../api";
 import {
   Alert,
   AmountInput,
@@ -182,11 +194,11 @@ function AddAssetModal({ onClose, onAdded }: { onClose: () => void; onAdded: (as
     staleTime: 5 * 60_000,
   });
 
-  const create = async (body: object, key: string) => {
+  const create = async (body: AssetCreateBody, key: string) => {
     setBusy(key);
     setError(undefined);
     try {
-      const asset = await post<Asset>("/api/assets", body);
+      const asset = await post<Asset, AssetCreateBody>("/api/assets", body);
       await invalidate();
       onAdded(asset);
     } catch (err) {
@@ -262,7 +274,19 @@ function AddAssetModal({ onClose, onAdded }: { onClose: () => void; onAdded: (as
                     <Button
                       size="sm"
                       disabled={busy !== null}
-                      onClick={() => create({ ...c, isin: c.isin ?? null }, c.priceRef)}
+                      onClick={() =>
+                        create(
+                          {
+                            assetClass: c.assetClass,
+                            name: c.name,
+                            symbol: c.symbol,
+                            isin: c.isin ?? null,
+                            priceSource: c.priceSource,
+                            priceRef: c.priceRef,
+                          },
+                          c.priceRef,
+                        )
+                      }
                     >
                       {busy === c.priceRef ? t("Adding…") : t("Add")}
                     </Button>
@@ -319,7 +343,17 @@ function AddAssetModal({ onClose, onAdded }: { onClose: () => void; onAdded: (as
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void create({ ...manual, isin: manual.isin || null, priceSource: "manual" }, "manual");
+            void create(
+              {
+                name: manual.name,
+                symbol: manual.symbol,
+                assetClass: manual.assetClass,
+                currency: manual.currency,
+                isin: manual.isin || null,
+                priceSource: "manual",
+              },
+              "manual",
+            );
           }}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
@@ -425,16 +459,18 @@ function EditAssetModal({ asset, onClose }: { asset: Asset; onClose: () => void 
   const save = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await put(`/api/assets/${asset.id}`, {
+      // Each field written out, so its name is checked (a conditional spread's aren't); undefined where
+      // it doesn't apply, which JSON leaves out.
+      await put<Asset, AssetUpdateBody>(`/api/assets/${asset.id}`, {
         name: f.name,
         symbol: f.symbol,
         isin: f.isin || null,
         hidden: f.hidden,
-        ...(editableRef ? { priceRef: f.priceRef } : {}),
-        ...(isFund ? { terPct: f.terPct.trim() ? toApiNumber(f.terPct, t("Running costs")) : null } : {}),
+        priceRef: editableRef ? f.priceRef : undefined,
+        terPct: isFund ? (f.terPct.trim() ? toApiNumber(f.terPct, t("Running costs")) : null) : undefined,
       });
       if (price)
-        await post(`/api/assets/${asset.id}/price`, {
+        await post<Ok, AssetPriceBody>(`/api/assets/${asset.id}/price`, {
           price: toApiNumber(price, t("Price")),
           currency: asset.currency,
         });
