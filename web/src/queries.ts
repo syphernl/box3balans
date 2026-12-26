@@ -4,11 +4,10 @@ import {
   type Account,
   type Asset,
   type AuthState,
-  type Holding,
   type MetalsOverview,
-  type RefreshStatus,
+  type PortfolioView,
+  type PriceStatus,
   type HistoryResponse,
-  type Summary,
   type Person,
   type User,
 } from "./api";
@@ -16,7 +15,7 @@ import {
 export const usePortfolio = () =>
   useQuery({
     queryKey: ["portfolio"],
-    queryFn: () => get<{ summary: Summary; holdings: Holding[] }>("/api/portfolio"),
+    queryFn: () => get<PortfolioView>("/api/portfolio"),
     refetchInterval: 5 * 60_000,
   });
 
@@ -31,7 +30,7 @@ export const useHistory = (range: HistoryRange) =>
 export const usePriceStatus = () =>
   useQuery({
     queryKey: ["price-status"],
-    queryFn: () => get<{ status: RefreshStatus | null; intervalMinutes: number }>("/api/prices/status"),
+    queryFn: () => get<PriceStatus>("/api/prices/status"),
     refetchInterval: 60_000,
   });
 

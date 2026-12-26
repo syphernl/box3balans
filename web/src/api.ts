@@ -101,6 +101,8 @@ export type {
   BankImport,
   BankImportBody,
   BankYear,
+  FxRate,
+  Holding,
   Lang,
   LatestPrice,
   LoginBody,
@@ -109,11 +111,15 @@ export type {
   Person,
   PersonCreateBody,
   PersonUpdateBody,
+  PortfolioView,
+  PriceStatus,
   RecoveryCodes,
   RecoveryCodesRenewBody,
+  RefreshStatus,
   SetupBody,
   SignedIn,
   StoredTransaction,
+  Summary,
   Transaction,
   TransactionCreateBody,
   TransactionDeleted,
@@ -131,67 +137,6 @@ export type {
   YearStatementBody,
   YearStatementContributionBody,
 } from "@box3balans/contract";
-
-export interface Holding {
-  key: string;
-  assetId: number;
-  name: string;
-  symbol: string;
-  assetClass: AssetClass;
-  unit: string;
-  physical: boolean;
-  quantity: string;
-  avgCostEur: string | null;
-  costEur: string;
-  priceEur: string | null;
-  valueEur: string;
-  unrealizedEur: string;
-  unrealizedPct: string | null;
-  realizedEur: string;
-  incomeEur: string;
-  feesEur: string;
-  localCurrency: string | null;
-  priceEffectEur: string | null;
-  fxEffectEur: string | null;
-  changePct24h: string | null;
-  dayChangeEur: string;
-  weightPct: string;
-  priceFetchedAt: string | null;
-  priceStale: boolean;
-  accounts: { accountId: number; accountName: string; quantity: string; valueEur: string; costEur: string }[];
-}
-
-export interface Summary {
-  totalEur: string;
-  costEur: string;
-  unrealizedEur: string;
-  realizedEur: string;
-  incomeEur: string;
-  dayChangeEur: string;
-  dayChangePct: string | null;
-  byClass: Record<AssetClass, string>;
-  byAccount: { accountId: number; name: string; kind: AccountKind; valueEur: string }[];
-  periodChanges: { period: "1W" | "1M" | "YTD"; fromDay: string; changeEur: string; changePct: string | null }[];
-  missingPrices: string[];
-  warnings: string[];
-  // Accounts kept as values per year, which totalEur leaves out (server: PortfolioSummary.yearlyAccounts).
-  yearlyAccounts: { netEur: string; year: number; yearsDiffer: boolean; olderLeftOut: boolean } | null;
-}
-
-export interface Snapshot {
-  day: string;
-  totalEur: string;
-  byClass: Record<AssetClass, string>;
-}
-
-export interface RefreshStatus {
-  at: string;
-  updated: number;
-  failed: { assetId: number; symbol: string; error: string }[];
-  fallbacks?: { symbol: string; source: string }[];
-  fxDate?: string;
-  fxError?: string;
-}
 
 export interface MetalProduct {
   metal: MetalName;

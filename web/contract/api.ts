@@ -27,7 +27,6 @@ import type * as Household from "../../server/src/domain/household.js";
 import type * as MetalProducts from "../../server/src/domain/metal-products.js";
 import type * as Peildatum from "../../server/src/domain/peildatum.js";
 import type * as Performance from "../../server/src/domain/performance.js";
-import type * as Portfolio from "../../server/src/domain/portfolio.js";
 import type * as Yearly from "../../server/src/domain/yearly.js";
 import type * as AnalyticsRoutes from "../../server/src/routes/analytics.js";
 import type * as Box3Routes from "../../server/src/routes/box3.js";
@@ -55,8 +54,6 @@ type IncomeSent = ReturnType<typeof AnalyticsRoutes.incomeAnswer>;
 type IncomeEventSent = IncomeSent["events"][number];
 
 export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
-export const holding: Web.Holding = sent<Portfolio.Holding>();
-export const summary: Web.Summary = sent<Portfolio.PortfolioSummary>();
 export const metalProduct: Web.MetalProduct = sent<MetalProducts.MetalProduct>();
 export const mismatch: Web.Mismatch = sent<Reconcile.Mismatch>();
 export const checklistItem: Web.ChecklistItem = sent<Peildatum.ChecklistItem>();
@@ -86,8 +83,6 @@ export const yearlyOnlyKindBack: YearlyOnlyServer = sent<YearlyOnlyWeb>();
 
 export type FieldsSent = [
   NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
-  NoneMissing<MissingSent<Web.Holding, Portfolio.Holding>>,
-  NoneMissing<MissingSent<Web.Summary, Portfolio.PortfolioSummary>>,
   NoneMissing<MissingSent<Web.MetalProduct, MetalProducts.MetalProduct>>,
   NoneMissing<MissingSent<Web.Mismatch, Reconcile.Mismatch>>,
   NoneMissing<MissingSent<Web.ChecklistItem, Peildatum.ChecklistItem>>,

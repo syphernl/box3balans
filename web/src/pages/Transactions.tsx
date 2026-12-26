@@ -7,6 +7,7 @@ import {
   post,
   put,
   type Asset,
+  type FxRate,
   type StoredTransaction,
   type Transaction,
   type TransactionCreateBody,
@@ -359,7 +360,7 @@ export function TxModal({
 
   const ecb = useQuery({
     queryKey: ["fx", f.currency, f.day],
-    queryFn: () => get<{ eurPerUnit: string }>(`/api/fx?currency=${f.currency}&date=${f.day}`),
+    queryFn: () => get<FxRate>(`/api/fx?currency=${f.currency}&date=${f.day}`),
     enabled: /^[A-Z]{3}$/.test(f.currency) && f.currency !== "EUR" && /^\d{4}-\d{2}-\d{2}$/.test(f.day),
     staleTime: Infinity,
   });
