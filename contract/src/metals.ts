@@ -12,12 +12,13 @@ export interface MetalProduct {
   purity: string;
 }
 
-/** A metal's latest spot price (GET /api/metals/spot); the prices are null without one. */
+/** A metal's latest spot price (GET /api/metals/spot); all null without one. */
 export interface MetalSpot {
   metal: MetalName;
   eurPerGram: string | null;
   /** Per troy ounce. */
   eurPerOz: string | null;
+  /** Null too when the feed gave no change. */
   changePct24h: string | null;
   /** When it was fetched (ISO 8601). */
   fetchedAt: string | null;
@@ -29,7 +30,7 @@ export interface MetalSpot {
  */
 export interface StoredMetalItem {
   id: number;
-  /** Where it is kept: an account of the kind "physical". */
+  /** Where it is kept: an account (the page uses one of the kind "physical"). */
   accountId: number;
   metal: MetalName;
   product: string;
@@ -64,7 +65,10 @@ export interface MetalItem extends StoredMetalItem {
   /** What you paid above spot (spotValueAtPurchaseEur); null when that isn't known. */
   premiumEur: string | null;
   premiumPct: string | null;
-  /** Sold: proceeds less the price paid; else its value less the price paid. Null without a value. */
+  /**
+   * Sold: proceeds less the price paid (proceeds left out count as 0); else its value less the price
+   * paid, null without a value.
+   */
   pnlEur: string | null;
   pnlPct: string | null;
   photoIds: number[];
@@ -73,7 +77,7 @@ export interface MetalItem extends StoredMetalItem {
 /** Everything the metals page shows (GET /api/metals/overview). */
 export interface MetalsOverview {
   /** Every metal, with or without a price. */
-  spot: { metal: MetalName; eurPerGram: string | null; eurPerOz: string | null }[];
+  spot: Pick<MetalSpot, "metal" | "eurPerGram" | "eurPerOz">[];
   /**
    * Per metal you hold, physical items you still have and vaulted metal together. A value counts as
    * 0 without a spot price. The premium is over the items whose spot value at purchase is known.
@@ -114,9 +118,13 @@ export interface MetalPhotoAdded {
 // What the requests carry. The server checks each with zod; a type test keeps the schema and the type
 // here equal (server/test/contract.test.ts).
 
-/** Adding a physical item (POST /api/metals/items). Amounts and weights take a decimal comma too. */
+/**
+ * Adding a physical item (POST /api/metals/items). Amounts and weights are not negative, and take a
+ * decimal comma too. Its sale's day and proceeds aren't checked to come together here (they are when
+ * changing it).
+ */
 export interface MetalItemCreateBody {
-  /** An account that exists; the page makes one of the kind "physical" for a new place. */
+  /** An account that exists. */
   accountId: number;
   metal: MetalName;
   product: string;
@@ -139,9 +147,9 @@ export interface MetalItemCreateBody {
 
 /**
  * Changing an item (PUT /api/metals/items/:id): the fields given change, the others stay as they are;
- * the result is checked as when adding. The sale's day and proceeds must then be both given or both
- * null. spotValueAtPurchaseEur left out is looked up again when the purchase changed (its day, weight,
- * purity or quantity), and kept otherwise; null clears it.
+ * the result is checked as when adding. The sale's day and proceeds must then be both set or both
+ * null, after the change. spotValueAtPurchaseEur left out is looked up again when the purchase
+ * changed (its day, weight, purity or quantity), and kept otherwise; null clears it.
  */
 export type MetalItemUpdateBody = Partial<MetalItemCreateBody>;
 

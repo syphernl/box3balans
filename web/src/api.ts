@@ -112,7 +112,6 @@ export type {
   MetalPhotoAdded,
   MetalPhotoBody,
   MetalProduct,
-  MetalSpot,
   MetalsOverview,
   Ok,
   PasswordChangeBody,
