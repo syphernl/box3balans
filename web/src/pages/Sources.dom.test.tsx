@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Integration, IntegrationAdded, SyncResult } from "../api";
+import type { Integration, IntegrationAdded, IntegrationCreateBody, SyncResult } from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ConnectionsPage } from "./Connections";
@@ -89,7 +89,7 @@ describe("Connections page", () => {
     };
     const api = showPage("/connections", "connections", <ConnectionsPage />, {
       "GET /api/integrations": reply<Integration[]>(() => (created ? [integration] : [])),
-      "POST /api/integrations": reply<IntegrationAdded>(() => {
+      "POST /api/integrations": reply<IntegrationAdded, IntegrationCreateBody>(() => {
         created = true;
         return { id: 5, accountId: 21, started: true };
       }),

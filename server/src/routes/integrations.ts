@@ -81,7 +81,8 @@ export async function integrationRoutes(app: FastifyInstance) {
       rows.map((r) => ({
         ...r,
         lastSyncAt: r.lastSyncAt?.toISOString() ?? null,
-        // As the sync service stores them; sends checks its type against the contract.
+        // Stored by the sync service as its own SyncResult (sync/service.ts): the casts say so, and sends
+        // checks that type against the contract.
         lastStatus: r.lastStatus as SyncResult["status"] | null,
         lastResult: r.lastResult as SyncResult | null,
         running: sync.isRunning(r.id),
@@ -136,6 +137,7 @@ export async function integrationRoutes(app: FastifyInstance) {
     }
     // Nothing to change: drizzle refuses an update without values.
     if (!Object.keys(patch).length) return sends<Contract.Ok>()({ ok: true });
+    // Again on the update: one removed since the lookup answers 404, before the audit.
     found(
       await db.update(integrations).set(patch).where(eq(integrations.id, id)).returning({ id: integrations.id }),
       tr("Connection"),

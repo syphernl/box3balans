@@ -11,7 +11,7 @@ export interface ProviderInfo {
   label: string;
   /** What kind of account a connection to it makes. */
   accountKind: Extract<AccountKind, "exchange" | "broker">;
-  /** The credentials it asks for; a secret one is never shown again. */
+  /** The credentials it asks for; a secret one is typed as a password. None is ever sent back. */
   fields: { name: string; label: string; secret: boolean; multiline?: boolean; placeholder?: string }[];
   /** How to make a read-only key, step by step. */
   instructions: string[];
@@ -48,7 +48,10 @@ export interface SyncResult {
   revalued?: number;
   /** Bitvavo coin swaps (old coin out, new coin in) booked as a sale and a purchase. */
   swaps?: number;
-  /** The assets it added, each with where its price comes from. */
+  /**
+   * The assets it added, with where the price comes from (a currency by its symbol alone), and those
+   * priced by hand before that now have a feed ("… (was manual)").
+   */
   newAssets: string[];
   mismatches: Mismatch[];
   warnings: string[];
@@ -89,7 +92,10 @@ export interface SyncStarted {
   started: true;
 }
 
-/** A connection removed (DELETE /api/integrations/:id), and how many of its transactions went with it. */
+/**
+ * A connection removed (DELETE /api/integrations/:id). With ?deleteTransactions=true, the account's
+ * synced transactions go too, and this counts them; else 0.
+ */
 export interface IntegrationRemoved {
   ok: true;
   removedTransactions: number;
@@ -100,7 +106,7 @@ export interface StatementRow {
   /** Null when no asset has this ISIN yet. */
   assetId: number | null;
   name: string;
-  /** Null for a currency. */
+  /** Null for a currency, and for an asset without one. */
   isin: string | null;
   reported: string;
   computed: string;
@@ -131,7 +137,8 @@ export interface StatementCheck {
 
 /**
  * Connecting an exchange or broker (POST /api/integrations): its key is tried first, with a call that
- * only reads. Into the account given, or a new one named `accountName` (left out: the provider's).
+ * only reads. Into the account given, which has no connection yet, or a new one named `accountName`
+ * (left out: the provider's).
  */
 export interface IntegrationCreateBody {
   provider: ProviderId;

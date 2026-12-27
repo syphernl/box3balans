@@ -1,7 +1,16 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Integration, Mismatch, SyncStarted, YearField, YearStatement } from "../api";
+import type {
+  Integration,
+  IntegrationRemoved,
+  IntegrationUpdateBody,
+  Mismatch,
+  Ok,
+  SyncStarted,
+  YearField,
+  YearStatement,
+} from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AccountsPage } from "./Accounts";
@@ -201,6 +210,8 @@ describe("a connection", () => {
     const api = showPage("/connections", "connections", <ConnectionsPage />, {
       "GET /api/integrations": reply<Integration[]>([integration]),
       "POST /api/integrations/5/sync": reply<SyncStarted>({ started: true }),
+      "PUT /api/integrations/5": reply<Ok, IntegrationUpdateBody>({ ok: true }),
+      "DELETE /api/integrations/5": reply<IntegrationRemoved>({ ok: true, removedTransactions: 0 }),
     });
     fireEvent.click(await screen.findByRole("button", { name: "↻ Nu synchroniseren" }));
     await waitFor(() => expect(sent(api, "POST", "/api/integrations/5/sync")).toHaveLength(1));

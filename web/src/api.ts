@@ -107,6 +107,7 @@ export type {
   Integration,
   IntegrationAdded,
   IntegrationCreateBody,
+  IntegrationRemoved,
   IntegrationUpdateBody,
   Lang,
   LatestPrice,
