@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { StatementBody, StatementCheck } from "../api";
 import fixture from "../test/import.fixture.json";
-import { fakeApi } from "../test/api";
+import { fakeApi, reply } from "../test/api";
 import { ImportPage } from "./Import";
 
 /**
@@ -183,9 +184,9 @@ describe("CSV import page", () => {
   });
 
   it("reads a DEGIRO portfolio as a statement: in the DEGIRO account, for the day you give", async () => {
-    const check = {
+    const check: StatementCheck = {
       accountId: 1,
-      source: "Portfolio.csv",
+      source: "degiro-portfolio",
       day: "2025-12-31",
       differences: 0,
       rows: [
@@ -213,8 +214,8 @@ describe("CSV import page", () => {
           source: "degiro-portfolio",
         },
       },
-      "POST /api/import/statement": check,
-      "/api/import/statement/1": check,
+      "POST /api/import/statement": reply<StatementCheck, StatementBody>(check),
+      "/api/import/statement/1": reply<StatementCheck | null>(check),
     });
     // No account chosen: the statement goes to the only DEGIRO account.
     await waitFor(() =>

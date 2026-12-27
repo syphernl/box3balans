@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Integration, IntegrationAdded, SyncResult } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ConnectionsPage } from "./Connections";
 import { WalletsPage } from "./Wallets";
@@ -14,7 +16,8 @@ afterEach(() => {
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
-const result = (inserted: number) => ({
+/** A first sync that brought in `inserted` transactions and one new asset. */
+const result = (inserted: number): SyncResult => ({
   at: "2026-10-27T10:00:00.000Z",
   status: "ok",
   durationMs: 1200,
@@ -26,8 +29,6 @@ const result = (inserted: number) => ({
   newAssets: ["BTC"],
   mismatches: [],
   warnings: [],
-  skippedTokens: [],
-  partial: false,
 });
 
 describe("Wallets page", () => {
@@ -45,7 +46,7 @@ describe("Wallets page", () => {
       enabled: true,
       lastSyncAt: "2026-10-27T10:00:00.000Z",
       lastStatus: "ok",
-      lastResult: result(3),
+      lastResult: { ...result(3), skippedTokens: [], partial: false },
       running: false,
     };
     const api = showPage("/wallets", "wallets", <WalletsPage />, {
@@ -73,7 +74,7 @@ describe("Wallets page", () => {
 describe("Connections page", () => {
   it("connects an exchange with a read-only key and shows the first sync", async () => {
     let created = false;
-    const integration = {
+    const integration: Integration = {
       id: 5,
       accountId: 21,
       accountName: "Bitvavo",
@@ -87,11 +88,11 @@ describe("Connections page", () => {
       intervalHours: 6,
     };
     const api = showPage("/connections", "connections", <ConnectionsPage />, {
-      "GET /api/integrations": () => (created ? [integration] : []),
-      "POST /api/integrations": () => {
+      "GET /api/integrations": reply<Integration[]>(() => (created ? [integration] : [])),
+      "POST /api/integrations": reply<IntegrationAdded>(() => {
         created = true;
-        return { id: 5 };
-      },
+        return { id: 5, accountId: 21, started: true };
+      }),
     });
     fireEvent.click(await screen.findByRole("button", { name: /Koppelen/ }));
     const dialog = await screen.findByRole("dialog");

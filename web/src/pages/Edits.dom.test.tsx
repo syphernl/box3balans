@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { YearField, YearStatement } from "../api";
+import type { Integration, Mismatch, SyncStarted, YearField, YearStatement } from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AccountsPage } from "./Accounts";
@@ -170,7 +170,7 @@ describe("editing transactions", () => {
 });
 
 describe("a connection", () => {
-  const integration = {
+  const integration: Integration = {
     id: 5,
     accountId: 2,
     accountName: "Bitvavo",
@@ -199,8 +199,8 @@ describe("a connection", () => {
   it("syncs on request, can be paused, and is removed keeping its transactions", async () => {
     vi.stubGlobal("confirm", () => true);
     const api = showPage("/connections", "connections", <ConnectionsPage />, {
-      "GET /api/integrations": [integration],
-      "POST /api/integrations/5/sync": integration.lastResult,
+      "GET /api/integrations": reply<Integration[]>([integration]),
+      "POST /api/integrations/5/sync": reply<SyncStarted>({ started: true }),
     });
     fireEvent.click(await screen.findByRole("button", { name: "↻ Nu synchroniseren" }));
     await waitFor(() => expect(sent(api, "POST", "/api/integrations/5/sync")).toHaveLength(1));
@@ -225,9 +225,13 @@ describe("a connection", () => {
   it("records an adjustment for a balance that differs from the exchange, after you confirm", async () => {
     const questions: string[] = [];
     vi.stubGlobal("confirm", (q: string) => questions.push(q) > 0);
-    const mismatches = [{ assetId: 8, symbol: "BTC", reported: "0.5", computed: "0.6", difference: "-0.1" }];
+    const mismatches: Mismatch[] = [
+      { assetId: 8, symbol: "BTC", reported: "0.5", computed: "0.6", difference: "-0.1" },
+    ];
     const api = showPage("/connections", "connections", <ConnectionsPage />, {
-      "GET /api/integrations": [{ ...integration, lastResult: { ...integration.lastResult, mismatches } }],
+      "GET /api/integrations": reply<Integration[]>([
+        { ...integration, lastResult: { ...integration.lastResult!, mismatches } },
+      ]),
     });
     const adjust = await screen.findByRole("button", { name: "Corrigeren" });
     // It needs the asset list before it can ask; until then a click does nothing.
