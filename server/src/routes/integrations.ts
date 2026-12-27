@@ -72,7 +72,12 @@ export async function integrationRoutes(app: FastifyInstance) {
       .from(integrations)
       .innerJoin(accounts, eq(accounts.id, integrations.accountId))
       .orderBy(asc(accounts.name));
-    return rows.map((r) => ({ ...r, running: sync.isRunning(r.id), intervalHours: config.SYNC_INTERVAL_HOURS }));
+    return rows.map((r) => ({
+      ...r,
+      lastSyncAt: r.lastSyncAt?.toISOString() ?? null,
+      running: sync.isRunning(r.id),
+      intervalHours: config.SYNC_INTERVAL_HOURS,
+    }));
   });
 
   app.post("/", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
@@ -119,7 +124,12 @@ export async function integrationRoutes(app: FastifyInstance) {
       patch.credentials = secrets.seal(creds);
       patch.keyHint = provider.hint(creds);
     }
-    await db.update(integrations).set(patch).where(eq(integrations.id, id));
+    // Nothing to change: drizzle refuses an update without values.
+    if (!Object.keys(patch).length) return { ok: true };
+    found(
+      await db.update(integrations).set(patch).where(eq(integrations.id, id)).returning({ id: integrations.id }),
+      tr("Connection"),
+    );
     await audit(
       db,
       "integration",

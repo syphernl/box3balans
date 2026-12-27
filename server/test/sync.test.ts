@@ -390,6 +390,16 @@ describe("exchange connections", () => {
     expect(again.inserted).toBe(0);
   });
 
+  it("a change with nothing to change leaves the connection as it is", async () => {
+    t = await createTestApp(bitvavoRoutes());
+    const { id } = await connectBitvavo();
+    await connResult(id);
+    const res = await t.api("PUT", `/api/integrations/${id}`, {});
+    expect(res.statusCode).toBe(200);
+    expect(json(res)).toEqual({ ok: true });
+    expect(json<any[]>(await t.api("GET", "/api/integrations"))[0]).toMatchObject({ enabled: true, keyHint: "…7890" });
+  });
+
   it("removing a connection can also remove its transactions", async () => {
     t = await createTestApp(bitvavoRoutes());
     const { id } = await connectBitvavo();
