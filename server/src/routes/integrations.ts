@@ -1,18 +1,21 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { asc, eq } from "drizzle-orm";
 import { z, ZodError } from "zod";
 import { accounts, integrations } from "../db/schema.js";
 import { audit } from "../lib/audit.js";
 import { found, HttpError, notInDemo } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { idParam } from "../lib/validation.js";
-import { PROVIDERS } from "../sync/service.js";
+import { PROVIDERS, type SyncResult } from "../sync/service.js";
 import { purgeSynced } from "../sync/purge.js";
 import { ProviderError } from "../sync/types.js";
 import { tr } from "../i18n/index.js";
 
 const PROVIDER_IDS = ["bitvavo", "kraken", "coinbase", "ibkr", "bitpanda", "bitstamp", "bybit"] as const;
 
-const createBody = z.object({
+// What each route takes. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const integrationCreateBody = z.object({
   provider: z.enum(PROVIDER_IDS),
   // Either connect an existing account or create one named after the provider.
   accountId: z.number().int().positive().optional(),
@@ -20,7 +23,7 @@ const createBody = z.object({
   credentials: z.record(z.string(), z.string()),
 });
 
-const updateBody = z.object({
+export const integrationUpdateBody = z.object({
   enabled: z.boolean().optional(),
   credentials: z.record(z.string(), z.string()).optional(),
 });
@@ -57,13 +60,15 @@ export async function integrationRoutes(app: FastifyInstance) {
   };
 
   app.get("/providers", async () =>
-    Object.values(PROVIDERS).map((p) => ({
-      id: p.id,
-      label: p.label,
-      accountKind: p.accountKind,
-      fields: p.fields.map((f) => ({ ...f, label: tr(f.label) })),
-      instructions: p.instructions.map((s) => tr(s)),
-    })),
+    sends<Contract.ProviderInfo[]>()(
+      Object.values(PROVIDERS).map((p) => ({
+        id: p.id,
+        label: p.label,
+        accountKind: p.accountKind,
+        fields: p.fields.map((f) => ({ ...f, label: tr(f.label) })),
+        instructions: p.instructions.map((s) => tr(s)),
+      })),
+    ),
   );
 
   app.get("/", async () => {
@@ -72,17 +77,22 @@ export async function integrationRoutes(app: FastifyInstance) {
       .from(integrations)
       .innerJoin(accounts, eq(accounts.id, integrations.accountId))
       .orderBy(asc(accounts.name));
-    return rows.map((r) => ({
-      ...r,
-      lastSyncAt: r.lastSyncAt?.toISOString() ?? null,
-      running: sync.isRunning(r.id),
-      intervalHours: config.SYNC_INTERVAL_HOURS,
-    }));
+    return sends<Contract.Integration[]>()(
+      rows.map((r) => ({
+        ...r,
+        lastSyncAt: r.lastSyncAt?.toISOString() ?? null,
+        // As the sync service stores them; sends checks its type against the contract.
+        lastStatus: r.lastStatus as SyncResult["status"] | null,
+        lastResult: r.lastResult as SyncResult | null,
+        running: sync.isRunning(r.id),
+        intervalHours: config.SYNC_INTERVAL_HOURS,
+      })),
+    );
   });
 
   app.post("/", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req) => {
     if (config.DEMO) throw notInDemo();
-    const body = createBody.parse(req.body);
+    const body = integrationCreateBody.parse(req.body);
     const { provider, creds } = await verify(body.provider, body.credentials);
 
     let accountId = body.accountId;
@@ -110,12 +120,12 @@ export async function integrationRoutes(app: FastifyInstance) {
     await audit(db, "integration", row!.id, "create", null, { accountId, provider: provider.id });
     // First import runs in the background.
     sync.start(row!.id);
-    return { id: row!.id, accountId, started: true };
+    return sends<Contract.IntegrationAdded>()({ id: row!.id, accountId, started: true });
   });
 
   app.put("/:id", async (req) => {
     const { id } = idParam.parse(req.params);
-    const body = updateBody.parse(req.body);
+    const body = integrationUpdateBody.parse(req.body);
     const row = found(await db.select().from(integrations).where(eq(integrations.id, id)), tr("Connection"));
     const patch: Partial<typeof integrations.$inferInsert> = {};
     if (body.enabled !== undefined) patch.enabled = body.enabled;
@@ -125,7 +135,7 @@ export async function integrationRoutes(app: FastifyInstance) {
       patch.keyHint = provider.hint(creds);
     }
     // Nothing to change: drizzle refuses an update without values.
-    if (!Object.keys(patch).length) return { ok: true };
+    if (!Object.keys(patch).length) return sends<Contract.Ok>()({ ok: true });
     found(
       await db.update(integrations).set(patch).where(eq(integrations.id, id)).returning({ id: integrations.id }),
       tr("Connection"),
@@ -138,7 +148,7 @@ export async function integrationRoutes(app: FastifyInstance) {
       { enabled: row.enabled, keyHint: row.keyHint },
       { enabled: patch.enabled, keyHint: patch.keyHint },
     );
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 
   // Starts a sync in the background (large histories take minutes); the UI polls GET /.
@@ -146,7 +156,7 @@ export async function integrationRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(req.params);
     found(await db.select({ id: integrations.id }).from(integrations).where(eq(integrations.id, id)), tr("Connection"));
     if (!sync.start(id)) throw new HttpError(409, tr("A sync is already running"));
-    return reply.code(202).send({ started: true });
+    return reply.code(202).send(sends<Contract.SyncStarted>()({ started: true }));
   });
 
   // Removes the connection; optionally also the transactions it imported.
@@ -168,6 +178,6 @@ export async function integrationRoutes(app: FastifyInstance) {
       { accountId: row.accountId, provider: row.provider, removedTransactions: removed },
       null,
     );
-    return { ok: true, removedTransactions: removed };
+    return sends<Contract.IntegrationRemoved>()({ ok: true, removedTransactions: removed });
   });
 }

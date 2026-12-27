@@ -31,9 +31,6 @@ import type * as AnalyticsRoutes from "../../server/src/routes/analytics.js";
 import type * as Box3Routes from "../../server/src/routes/box3.js";
 // The routes use the app's dependencies (app.deps), which app.ts adds to Fastify's types.
 import type {} from "../../server/src/app.js";
-import type * as Statement from "../../server/src/import/statement.js";
-import type * as Reconcile from "../../server/src/sync/reconcile.js";
-import type * as Sync from "../../server/src/sync/service.js";
 import type * as Wallets from "../../server/src/wallets/service.js";
 // What JSON makes of a value, and which fields one type lacks: the server's own check (ADR 0014).
 import type { Json, Missing } from "../../server/src/lib/sent.js";
@@ -53,12 +50,8 @@ type IncomeSent = ReturnType<typeof AnalyticsRoutes.incomeAnswer>;
 type IncomeEventSent = IncomeSent["events"][number];
 
 export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
-export const mismatch: Web.Mismatch = sent<Reconcile.Mismatch>();
 export const checklistItem: Web.ChecklistItem = sent<Peildatum.ChecklistItem>();
 export const peildatumChecklist: Web.PeildatumChecklist = sent<Peildatum.PeildatumChecklist>();
-export const statementRow: Web.StatementRow = sent<Statement.StatementRow>();
-export const statementCheck: Web.StatementCheck = sent<Statement.StatementCheck>();
-export const syncResult: Web.SyncResult = sent<Sync.SyncResult>();
 export const walletSyncResult: Web.WalletSyncResult = sent<Wallets.WalletSyncResult>();
 export const historyPoint: Web.HistoryPoint = sent<History.HistoryPoint>();
 export const yearResult: Web.YearResult = sent<Performance.YearResult>();
@@ -81,12 +74,8 @@ export const yearlyOnlyKindBack: YearlyOnlyServer = sent<YearlyOnlyWeb>();
 
 export type FieldsSent = [
   NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
-  NoneMissing<MissingSent<Web.Mismatch, Reconcile.Mismatch>>,
   NoneMissing<MissingSent<Web.ChecklistItem, Peildatum.ChecklistItem>>,
   NoneMissing<MissingSent<Web.PeildatumChecklist, Peildatum.PeildatumChecklist>>,
-  NoneMissing<MissingSent<Web.StatementRow, Statement.StatementRow>>,
-  NoneMissing<MissingSent<Web.StatementCheck, Statement.StatementCheck>>,
-  NoneMissing<MissingSent<Web.SyncResult, Sync.SyncResult>>,
   NoneMissing<MissingSent<Web.WalletSyncResult, Wallets.WalletSyncResult>>,
   NoneMissing<MissingSent<Web.HistoryPoint, History.HistoryPoint>>,
   NoneMissing<MissingSent<Web.YearResult, Performance.YearResult>>,

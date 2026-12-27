@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
 import { accounts, imports, settings, transactions } from "../db/schema.js";
 import { audit } from "../lib/audit.js";
 import { found, HttpError } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { idParam } from "../lib/validation.js";
 import {
   FIELDS,
@@ -125,7 +127,8 @@ const planBody = z.object({
   mapping: mappingSchema,
 });
 const commitBody = planBody.extend({ include: z.array(z.number().int().positive()).max(100_000).default([]) });
-const statementBody = z.object({
+// A type test keeps it equal to the contract's type (test/contract.test.ts).
+export const statementBody = z.object({
   uploadId: z.string().uuid(),
   accountId: z.number().int().positive(),
   day: isoDay,
@@ -303,14 +306,14 @@ export async function importRoutes(app: FastifyInstance) {
     await ensureCashAssets(new AssetResolver(db, prices.fetchFn, 0, undefined, { via: "import" }), u.statement);
     await saveStatement(db, b.accountId, b.day, u.statement);
     uploads.delete(b.uploadId);
-    return checkStatement(db, b.accountId, b.day, u.statement);
+    return sends<Contract.StatementCheck>()(await checkStatement(db, b.accountId, b.day, u.statement));
   });
 
   // The latest statement of an account, or the one of `day`.
   app.get("/import/statement/:id", async (req) => {
     const { id } = idParam.parse(req.params);
     const { day } = z.object({ day: isoDay.optional() }).parse(req.query);
-    return (await storedChecks(db, id, day))[0] ?? null;
+    return sends<Contract.StatementCheck | null>()((await storedChecks(db, id, day))[0] ?? null);
   });
 
   app.get("/import/presets", async () => (await getPresets(db)).map(({ name, signature }) => ({ name, signature })));

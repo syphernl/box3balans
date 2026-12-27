@@ -1,6 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, get, pollUntil, post, put, type Integration, type ProviderInfo, type SyncResult } from "../api";
+import {
+  del,
+  get,
+  pollUntil,
+  post,
+  put,
+  type Integration,
+  type IntegrationAdded,
+  type ProviderInfo,
+  type SyncResult,
+  type SyncStarted,
+} from "../api";
 import {
   Alert,
   Badge,
@@ -129,7 +140,7 @@ function ConnectionCard({
     setError(undefined);
     try {
       // Starts in the background; the list polls while `running` is set.
-      await post(`/api/integrations/${i.id}/sync`);
+      await post<SyncStarted>(`/api/integrations/${i.id}/sync`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -260,7 +271,7 @@ function ConnectModal({ providers, onClose }: { providers: ProviderInfo[]; onClo
     setError(undefined);
     setStage("verifying");
     try {
-      const created = await post<{ id: number }>("/api/integrations", {
+      const created = await post<IntegrationAdded>("/api/integrations", {
         provider: provider.id,
         credentials: creds,
         ...(accountChoice === "new"

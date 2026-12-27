@@ -20,7 +20,7 @@ const row = (name: string) => screen.getByText(name).closest("tr")!;
 // no transactions at all yet, and there's more cash than the statement says.
 const check: StatementCheck = {
   accountId: 1,
-  source: "Portfolio.csv",
+  source: "degiro-portfolio",
   day: "2025-12-31",
   differences: 3,
   rows: [

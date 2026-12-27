@@ -5,6 +5,7 @@ import type {
   Box3Category,
   Custody,
   MetalName,
+  Mismatch,
   ProviderId,
   TxType,
   YearField,
@@ -103,6 +104,8 @@ export type {
   BankYear,
   FxRate,
   Holding,
+  Integration,
+  IntegrationAdded,
   Lang,
   LatestPrice,
   LoginBody,
@@ -113,6 +116,7 @@ export type {
   MetalPhotoBody,
   MetalProduct,
   MetalsOverview,
+  Mismatch,
   Ok,
   PasswordChangeBody,
   Person,
@@ -120,14 +124,19 @@ export type {
   PersonUpdateBody,
   PortfolioView,
   PriceStatus,
+  ProviderInfo,
   RecoveryCodes,
   RecoveryCodesRenewBody,
   RefreshStatus,
   SetupBody,
   SignedIn,
+  StatementCheck,
+  StatementRow,
   StoredMetalItem,
   StoredTransaction,
   Summary,
+  SyncResult,
+  SyncStarted,
   Transaction,
   TransactionCreateBody,
   TransactionDeleted,
@@ -146,22 +155,6 @@ export type {
   YearStatementContributionBody,
 } from "@box3balans/contract";
 
-export interface ProviderInfo {
-  id: ProviderId;
-  label: string;
-  accountKind: AccountKind;
-  fields: { name: string; label: string; secret: boolean; multiline?: boolean; placeholder?: string }[];
-  instructions: string[];
-}
-
-export interface Mismatch {
-  assetId: number;
-  symbol: string;
-  reported: string;
-  computed: string;
-  difference: string;
-}
-
 /** What a year's peildatum (1 January) still needs, per account. */
 export interface ChecklistItem {
   key: string;
@@ -178,60 +171,6 @@ export interface PeildatumChecklist {
   passed: boolean;
   open: number;
   items: ChecklistItem[];
-}
-
-/** One position (or currency) of a broker's statement next to what the transactions add up to. */
-export interface StatementRow {
-  // Null when no asset has this ISIN yet.
-  assetId: number | null;
-  name: string;
-  isin: string | null;
-  reported: string;
-  computed: string;
-  difference: string;
-  price: string | null;
-  currency: string;
-}
-
-export interface StatementCheck {
-  accountId: number;
-  source: string;
-  day: string;
-  rows: StatementRow[];
-  differences: number;
-}
-
-export interface SyncResult {
-  at: string;
-  status: "ok" | "warning" | "error";
-  durationMs: number;
-  fetched: number;
-  inserted: number;
-  duplicates: number;
-  ignored: number;
-  transfersMatched: number;
-  /** Rewards and deposits booked at €0 earlier that now have a value. */
-  revalued?: number;
-  /** Bitvavo coin swaps (old coin out, new coin in) booked as a sale and a purchase. */
-  swaps?: number;
-  newAssets: string[];
-  mismatches: Mismatch[];
-  warnings: string[];
-  error?: string;
-}
-
-export interface Integration {
-  id: number;
-  accountId: number;
-  accountName: string;
-  provider: ProviderId;
-  keyHint: string | null;
-  enabled: boolean;
-  lastSyncAt: string | null;
-  lastStatus: "ok" | "warning" | "error" | null;
-  lastResult: SyncResult | null;
-  running: boolean;
-  intervalHours: number;
 }
 
 export interface ChainInfo {
