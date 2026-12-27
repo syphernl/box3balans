@@ -8,6 +8,9 @@ import {
   put,
   type Integration,
   type IntegrationAdded,
+  type IntegrationCreateBody,
+  type IntegrationUpdateBody,
+  type Ok,
   type ProviderInfo,
   type SyncResult,
   type SyncStarted,
@@ -271,12 +274,13 @@ function ConnectModal({ providers, onClose }: { providers: ProviderInfo[]; onClo
     setError(undefined);
     setStage("verifying");
     try {
-      const created = await post<IntegrationAdded>("/api/integrations", {
+      // Each field written out, so its name is checked (a conditional spread's aren't); undefined where
+      // it doesn't apply, which JSON leaves out.
+      const created = await post<IntegrationAdded, IntegrationCreateBody>("/api/integrations", {
         provider: provider.id,
         credentials: creds,
-        ...(accountChoice === "new"
-          ? { accountName: accountName.trim() || provider.label }
-          : { accountId: Number(accountChoice) }),
+        accountName: accountChoice === "new" ? accountName.trim() || provider.label : undefined,
+        accountId: accountChoice === "new" ? undefined : Number(accountChoice),
       });
       setCreds({}); // don't keep secrets in memory longer than needed
       setStage("syncing");
@@ -464,7 +468,10 @@ function EditModal({
     setBusy(true);
     setError(undefined);
     try {
-      await put(`/api/integrations/${integration.id}`, { enabled, ...(replace ? { credentials: creds } : {}) });
+      await put<Ok, IntegrationUpdateBody>(`/api/integrations/${integration.id}`, {
+        enabled,
+        credentials: replace ? creds : undefined,
+      });
       await qc.invalidateQueries({ queryKey: ["integrations"] });
       onClose();
     } catch (err) {

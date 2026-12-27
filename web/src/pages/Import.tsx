@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, del, downloadHref, get, post, type StatementCheck, type TxType } from "../api";
+import { ApiError, del, downloadHref, get, post, type StatementBody, type StatementCheck, type TxType } from "../api";
 import { StatementCheckCard, statementKey } from "../components/StatementCheck";
 import { type Contribution, ShareFormat } from "../components/ShareFormat";
 import {
@@ -231,7 +231,7 @@ function StatementStep({
     setBusy(true);
     setError(undefined);
     try {
-      const check = await post<StatementCheck>("/api/import/statement", { uploadId, accountId, day });
+      const check = await post<StatementCheck, StatementBody>("/api/import/statement", { uploadId, accountId, day });
       qc.setQueryData(statementKey(accountId), check);
       setDone(true);
     } catch (err) {

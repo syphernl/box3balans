@@ -11,6 +11,8 @@ import type * as Accounts from "../src/routes/accounts.js";
 import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
+import type * as Imports from "../src/routes/imports.js";
+import type * as Integrations from "../src/routes/integrations.js";
 import type * as Metals from "../src/routes/metals.js";
 import type * as Transactions from "../src/routes/transactions.js";
 
@@ -92,5 +94,11 @@ describe("what the requests carry", () => {
     // Changing one has no schema of its own: the route checks the stored item with the body over it
     // against the adding schema.
     expectTypeOf<Partial<z.input<typeof Metals.metalItemCreateBody>>>().toEqualTypeOf<Contract.MetalItemUpdateBody>();
+  });
+
+  it("connections", () => {
+    expectTypeOf<z.input<typeof Integrations.integrationCreateBody>>().toEqualTypeOf<Contract.IntegrationCreateBody>();
+    expectTypeOf<z.input<typeof Integrations.integrationUpdateBody>>().toEqualTypeOf<Contract.IntegrationUpdateBody>();
+    expectTypeOf<z.input<typeof Imports.statementBody>>().toEqualTypeOf<Contract.StatementBody>();
   });
 });
