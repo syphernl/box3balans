@@ -438,6 +438,27 @@ describe("chain parsers (Cronos POS)", () => {
     expect(r.cursor).toEqual({ heights: { [ME]: 1100 } });
   });
 
+  it("gives back what another chain refused, and only that", async () => {
+    const answered = (sequence: string, success: boolean, amount: number) => ({
+      params: {
+        signer: RELAYER,
+        packetSequence: sequence,
+        packet,
+        maybeMsgTransfer: { success, sender: ME, receiver: "crc1x", denom: "basecro", amount: cro(amount).amount },
+      },
+    });
+    const ack = "/ibc.core.channel.v1.MsgAcknowledgement";
+    const txs = [
+      tx("accepted", [[ack, answered("10", true, 30)]]),
+      tx("refused", [[ack, answered("11", false, 20)]]),
+      // A second relayer brings the same answer.
+      tx("twice", [[ack, answered("0", false, 20)]]),
+    ];
+    const r = await cronosPosAdapter().fetch([{ address: ME }], ctx(routes([], txs)));
+    expect(r.movements.map((m) => [m.tx, m.amount.toFixed()])).toEqual([["refused", "20"]]);
+    expect(r.fees).toEqual([]);
+  });
+
   it("stops at what it read last time", async () => {
     const calls: string[] = [];
     const r = await cronosPosAdapter().fetch([{ address: ME }], ctx(routes(calls), { heights: { [ME]: 900 } }));
