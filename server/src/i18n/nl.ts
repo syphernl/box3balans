@@ -285,6 +285,8 @@ export const NL: Record<string, string> = {
   "This transaction is not part of a transfer": "Deze transactie hoort niet bij een overboeking",
   // routes/wallets.ts
   "Unknown account": "Onbekende rekening",
+  "This account is kept with values per year; choose or create another account":
+    "Deze rekening houd je bij met waarden per jaar; kies een andere rekening of maak een nieuwe",
   "A sync is already running": "Er loopt al een sync",
   "Wait for the running sync to finish": "Wacht tot de lopende sync klaar is",
   "Unsupported chain {chain}": "Blockchain {chain} wordt niet ondersteund",

@@ -265,7 +265,11 @@ function ConnectModal({ providers, onClose }: { providers: ProviderInfo[]; onClo
   const taken = new Set(list.data?.map((i) => i.accountId));
   const candidates =
     accounts.data?.filter(
-      (a) => !a.archived && !taken.has(a.id) && (a.kind === provider?.accountKind || a.provider === provider?.id),
+      (a) =>
+        !a.archived &&
+        a.tracking !== "yearly" &&
+        !taken.has(a.id) &&
+        (a.kind === provider?.accountKind || a.provider === provider?.id),
     ) ?? [];
 
   const submit = async (e: FormEvent) => {

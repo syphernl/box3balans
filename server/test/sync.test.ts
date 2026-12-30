@@ -147,6 +147,19 @@ describe("exchange connections", () => {
     );
   });
 
+  it("refuses an account kept with values per year: its transactions wouldn't count", async () => {
+    t = await createTestApp(bitvavoRoutes());
+    const acc = json(await t.api("POST", "/api/accounts", { name: "Bitvavo", kind: "exchange", tracking: "yearly" }));
+    const res = await t.api("POST", "/api/integrations", {
+      provider: "bitvavo",
+      credentials: BITVAVO_CREDS,
+      accountId: acc.id,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(json(res).error).toMatch(/values per year/);
+    expect(json(await t.api("GET", "/api/integrations"))).toEqual([]);
+  });
+
   it("rejects credentials the exchange refuses, without echoing them", async () => {
     t = await createTestApp({
       ...bitvavoRoutes(),
