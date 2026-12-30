@@ -177,30 +177,13 @@ export async function accountRoutes(app: FastifyInstance) {
     let tracking = data.tracking ?? before?.tracking ?? "transactions";
     if (YEARLY_ONLY_KINDS.has(kind)) tracking = "yearly";
     if (tracking === "yearly" && before && before.tracking !== "yearly") {
-      const [used] = await db
-        .select({ id: transactions.id })
-        .from(transactions)
-        .where(eq(transactions.accountId, before.id))
-        .limit(1);
-      const [usedItem] = await db
-        .select({ id: metalItems.id })
-        .from(metalItems)
-        .where(eq(metalItems.accountId, before.id))
-        .limit(1);
-      if (used || usedItem)
+      const has = async (
+        table: typeof transactions | typeof metalItems | typeof walletAddresses | typeof integrations,
+      ) => (await db.$count(table, eq(table.accountId, before.id))) > 0;
+      if ((await has(transactions)) || (await has(metalItems)))
         throw new HttpError(409, tr("This account has transactions; add a new account for values per year instead"));
       // What a connection imports later wouldn't count either.
-      const [address] = await db
-        .select({ id: walletAddresses.id })
-        .from(walletAddresses)
-        .where(eq(walletAddresses.accountId, before.id))
-        .limit(1);
-      const [connection] = await db
-        .select({ id: integrations.id })
-        .from(integrations)
-        .where(eq(integrations.accountId, before.id))
-        .limit(1);
-      if (address || connection)
+      if ((await has(walletAddresses)) || (await has(integrations)))
         throw new HttpError(409, tr("This account has a connection; add a new account for values per year instead"));
     }
     const owner = data.owner ?? before?.owner ?? "self";

@@ -158,6 +158,15 @@ describe("exchange connections", () => {
     expect(res.statusCode).toBe(400);
     expect(json(res).error).toMatch(/values per year/);
     expect(json(await t.api("GET", "/api/integrations"))).toEqual([]);
+
+    // Nor can an account with a connection become one, also before anything came in.
+    const connected = json(await t.api("POST", "/api/accounts", { name: "Nieuw", kind: "exchange" }));
+    await t.database.db
+      .insert(integrations)
+      .values({ accountId: connected.id, provider: "bitvavo", credentials: "v1:x" });
+    const change = await t.api("PUT", `/api/accounts/${connected.id}`, { tracking: "yearly" });
+    expect(change.statusCode).toBe(409);
+    expect(json(change).error).toMatch(/connection/);
   });
 
   it("rejects credentials the exchange refuses, without echoing them", async () => {
