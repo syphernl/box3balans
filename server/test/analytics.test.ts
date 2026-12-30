@@ -224,3 +224,175 @@ describe("history and performance", () => {
     expect(inc.events[0]).toMatchObject({ kind: "dividend", accountName: "Broker" });
   });
 });
+
+/**
+ * What a value is in JSON, field by field: a list by its first item, so every list in a test's answer
+ * needs one. A field that can be null shows what it is in this answer.
+ */
+const shape = (v: unknown): unknown =>
+  v === null
+    ? "null"
+    : Array.isArray(v)
+      ? v.slice(0, 1).map(shape)
+      : typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)]))
+        : typeof v;
+
+// The shape of each analysis answer, as the web app reads it, before their types move to the contract
+// (#121). A fund priced by hand, bought with a fee, with a dividend taxed at source, half of it sold.
+describe("what the analysis routes send", () => {
+  const get = async (url: string) => {
+    const res = await t.api("GET", url);
+    expect(res.statusCode).toBe(200);
+    return shape(json(res));
+  };
+
+  it("answers each route with the shape the web app reads", async () => {
+    t = await createTestApp(defaultRoutes);
+    const broker = json(await t.api("POST", "/api/accounts", { name: "Broker", kind: "broker" }));
+    const fund = json(
+      await t.api("POST", "/api/assets", {
+        assetClass: "etf",
+        name: "Fund",
+        symbol: "FND",
+        priceSource: "manual",
+        currency: "EUR",
+      }),
+    );
+    await t.api("POST", `/api/assets/${fund.id}/price`, { price: "110", currency: "EUR" });
+    const tx = (body: object) => t.api("POST", "/api/transactions", { accountId: broker.id, ...body });
+    const at = (day: string) => `${day}T12:00:00Z`;
+    await tx({
+      assetId: fund.id,
+      type: "buy",
+      occurredAt: at("2024-01-15"),
+      quantity: "10",
+      price: "100",
+      fee: "2",
+      settleCash: false,
+    });
+    await tx({ assetId: fund.id, type: "dividend", occurredAt: at("2024-08-15"), amount: "5", taxWithheld: "0.75" });
+    await tx({
+      assetId: fund.id,
+      type: "sell",
+      occurredAt: at("2025-03-01"),
+      quantity: "5",
+      price: "120",
+      settleCash: false,
+    });
+    await t.backfill.run();
+
+    expect(await get("/api/settings")).toEqual({ costMethod: "string", language: "string" });
+
+    const classes = ["stock", "etf", "crypto", "metal", "cash", "other"];
+    expect(await get("/api/portfolio/history?range=ALL")).toEqual({
+      points: [
+        {
+          day: "string",
+          totalEur: "number",
+          byClass: Object.fromEntries(classes.map((c) => [c, "number"])),
+          investedEur: "number",
+          unrealizedEur: "number",
+          flowEur: "number",
+        },
+      ],
+      // A fund priced by hand has no price before the one set: valued at cost until then.
+      estimated: [{ symbol: "string", until: "string" }],
+      backfill: { at: "string", checked: "number", fetched: "number", failed: [] },
+    });
+
+    const categories = ["trading", "network", "storage", "account", "withholding", "funds", "premiums"];
+    expect(await get("/api/costs")).toEqual({
+      years: [
+        {
+          year: "number",
+          ...Object.fromEntries(categories.map((c) => [c, "number"])),
+          total: "number",
+          avgValueEur: "number",
+          pctOfValue: "number",
+        },
+      ],
+      lines: [
+        {
+          year: "number",
+          category: "string",
+          accountId: "number",
+          accountName: "string",
+          assetId: "number",
+          symbol: "string",
+          eur: "number",
+        },
+      ],
+      fundsWithoutTer: [{ assetId: "number", symbol: "string", name: "string" }],
+    });
+
+    const strings = (...keys: string[]) => Object.fromEntries(keys.map((k) => [k, "string"]));
+    expect(await get("/api/performance")).toEqual({
+      costMethod: "string",
+      years: [
+        {
+          year: "number",
+          ...strings("realizedEur", "dividendsEur", "rewardsEur", "interestEur", "incomeEur", "unrealizedChangeEur"),
+          ...strings("resultEur", "feesEur", "taxWithheldEur", "netWorthStartEur", "netWorthEndEur"),
+        },
+      ],
+      allTime: strings("realizedEur", "incomeEur", "unrealizedEur", "resultEur", "feesEur"),
+      byAsset: [
+        {
+          key: "string",
+          assetId: "number",
+          name: "string",
+          symbol: "string",
+          assetClass: "string",
+          ...strings("valueEur", "costEur", "unrealizedEur", "realizedEur", "incomeEur", "feesEur", "totalEur"),
+          // A fund in euros: no price and exchange-rate parts.
+          localCurrency: "null",
+          priceEffectEur: "null",
+          fxEffectEur: "null",
+        },
+      ],
+      realized: [
+        {
+          kind: "string",
+          txId: "number",
+          date: "string",
+          assetId: "number",
+          symbol: "string",
+          name: "string",
+          accountName: "string",
+          ...strings("quantity", "proceedsEur", "costEur", "gainEur"),
+          physical: "boolean",
+        },
+      ],
+    });
+
+    expect(await get("/api/income")).toEqual({
+      events: [
+        {
+          txId: "number",
+          date: "string",
+          kind: "string",
+          assetId: "number",
+          symbol: "string",
+          name: "string",
+          accountId: "number",
+          accountName: "string",
+          ...strings("grossEur", "taxEur", "netEur"),
+        },
+      ],
+      byYear: [
+        { year: "number", ...strings("dividendsEur", "rewardsEur", "interestEur", "totalEur", "taxWithheldEur") },
+      ],
+      byMonth: [{ month: "string", ...strings("dividendsEur", "rewardsEur", "interestEur") }],
+      byAsset: [
+        {
+          assetId: "number",
+          symbol: "string",
+          name: "string",
+          count: "number",
+          ...strings("grossEur", "taxEur", "netEur"),
+        },
+      ],
+    });
+  });
+});
