@@ -43,13 +43,14 @@ export interface CashFlow {
 
 /**
  * Annualised internal rate of return of dated cash flows (XIRR), or null when there is none
- * (e.g. all flows have the same sign). Newton's method with a bisection fallback.
+ * (e.g. all flows have the same sign). Newton's method with a bisection fallback. With another
+ * `period` in days it's the return over that many days instead of over a year.
  */
-export function xirr(flows: CashFlow[]): number | null {
+export function xirr(flows: CashFlow[], period = 365): number | null {
   const fs = flows.filter((f) => f.amount !== 0);
   if (!fs.some((f) => f.amount > 0) || !fs.some((f) => f.amount < 0)) return null;
   const t0 = fs.reduce((m, f) => (f.day < m ? f.day : m), fs[0]!.day);
-  const ts = fs.map((f) => ({ y: days(t0, f.day) / 365, a: f.amount }));
+  const ts = fs.map((f) => ({ y: days(t0, f.day) / period, a: f.amount }));
   const npv = (r: number) => ts.reduce((s, f) => s + f.a / (1 + r) ** f.y, 0);
   const dnpv = (r: number) => ts.reduce((s, f) => s - (f.y * f.a) / (1 + r) ** (f.y + 1), 0);
 

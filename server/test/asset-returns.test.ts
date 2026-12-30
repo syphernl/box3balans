@@ -102,6 +102,45 @@ describe("money-weighted return per holding", () => {
     expect(r.pct).toBeCloseTo(2, 3);
   });
 
+  it("counts the period of something sold up to the sale, not up to today", async () => {
+    // 100 in and 121 out two days later, a year ago: 21% over those days, not 1.21^182.5 a year.
+    const quick = await newAsset("QUICK", { assetClass: "crypto" });
+    await tx({
+      assetId: quick,
+      type: "buy",
+      quantity: "1",
+      price: "100",
+      occurredAt: new Date("2024-06-01T12:00:00Z"),
+    });
+    await tx({
+      assetId: quick,
+      type: "sell",
+      quantity: "1",
+      price: "121",
+      occurredAt: new Date("2024-06-03T12:00:00Z"),
+    });
+    // Held for exactly a year, sold a year ago: still 10% a year.
+    const year = await newAsset("YEAR");
+    await tx({
+      assetId: year,
+      type: "buy",
+      quantity: "1",
+      price: "1000",
+      occurredAt: new Date("2023-01-01T12:00:00Z"),
+    });
+    await tx({
+      assetId: year,
+      type: "sell",
+      quantity: "1",
+      price: "1100",
+      occurredAt: new Date("2024-01-01T12:00:00Z"),
+    });
+    const r = await returns([[`a${quick}`, 0.001]]);
+    expect(r.key(`a${quick}`)!.annualised).toBe(false);
+    expect(r.key(`a${quick}`)!.pct).toBeCloseTo(21, 2);
+    expect(r.key(`a${year}`)).toEqual(TEN);
+  });
+
   it("values an asset brought in or taken out at that day's price, else at the price entered", async () => {
     // 2 coins brought in when the last close before was 400: 800 in; worth 880.
     const priced = await newAsset("COIN", { assetClass: "crypto" });
