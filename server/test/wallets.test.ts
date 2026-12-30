@@ -413,6 +413,12 @@ describe("wallet tracking (Bitcoin)", () => {
     expect(res.statusCode).toBe(400);
     expect(json(res).error).toMatch(/values per year/);
     expect(json(await t.api("GET", "/api/wallets"))).toEqual([]);
+
+    // Nor can an account with an address become one.
+    const { accountId } = json(await t.api("POST", "/api/wallets", { chain: "bitcoin", address: A, sync: false }));
+    const change = await t.api("PUT", `/api/accounts/${accountId}`, { tracking: "yearly" });
+    expect(change.statusCode).toBe(409);
+    expect(json(change).error).toMatch(/connection/);
   });
 
   it("rejects invalid addresses and duplicates", async () => {

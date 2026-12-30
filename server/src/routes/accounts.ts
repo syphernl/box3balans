@@ -2,7 +2,16 @@ import type * as Contract from "@box3balans/contract";
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { accountKind, accounts, accountYears, metalItems, persons, transactions } from "../db/schema.js";
+import {
+  accountKind,
+  accounts,
+  accountYears,
+  integrations,
+  metalItems,
+  persons,
+  transactions,
+  walletAddresses,
+} from "../db/schema.js";
 import { YEARLY_ONLY_KINDS } from "../domain/yearly.js";
 import { foreignDays, parseBankExport, summarizeExport } from "../import/bank.js";
 import { readYearStatement } from "../import/yearStatement.js";
@@ -180,6 +189,19 @@ export async function accountRoutes(app: FastifyInstance) {
         .limit(1);
       if (used || usedItem)
         throw new HttpError(409, tr("This account has transactions; add a new account for values per year instead"));
+      // What a connection imports later wouldn't count either.
+      const [address] = await db
+        .select({ id: walletAddresses.id })
+        .from(walletAddresses)
+        .where(eq(walletAddresses.accountId, before.id))
+        .limit(1);
+      const [connection] = await db
+        .select({ id: integrations.id })
+        .from(integrations)
+        .where(eq(integrations.accountId, before.id))
+        .limit(1);
+      if (address || connection)
+        throw new HttpError(409, tr("This account has a connection; add a new account for values per year instead"));
     }
     const owner = data.owner ?? before?.owner ?? "self";
     let ownerChildId = data.ownerChildId !== undefined ? data.ownerChildId : (before?.ownerChildId ?? null);
