@@ -2,6 +2,8 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { IncomeResponse, Performance } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AccountsPage } from "./Accounts";
 import { ActivityPage } from "./Activity";
@@ -83,7 +85,14 @@ const EMPTY: [string, string, ReactElement, string, unknown, [string, string][]]
     "performance",
     <PerformancePage />,
     "GET /api/performance",
-    { costMethod: "average", years: [], allTime: null, byAsset: [], realized: [] },
+    reply<Performance>({
+      costMethod: "average",
+      years: [],
+      // With no transactions the server still sends the all-time totals, as zeros.
+      allTime: { realizedEur: "0.00", incomeEur: "0.00", unrealizedEur: "0.00", resultEur: "0.00", feesEur: "0.00" },
+      byAsset: [],
+      realized: [],
+    }),
     [["transacties", "/transactions"]],
   ],
   [
@@ -91,7 +100,7 @@ const EMPTY: [string, string, ReactElement, string, unknown, [string, string][]]
     "income",
     <IncomePage />,
     "GET /api/income",
-    { events: [], byYear: [], byMonth: [], byAsset: [] },
+    reply<IncomeResponse>({ events: [], byYear: [], byMonth: [], byAsset: [] }),
     [
       ["Transacties", "/transactions"],
       ["Koppelingen", "/connections"],
