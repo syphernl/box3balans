@@ -21,7 +21,7 @@ const RANGE_DAYS: Record<string, number | null> = { "1M": 31, "3M": 92, "1Y": 36
 /**
  * GET /api/income's answer: the income events, and their totals per year, month and asset.
  */
-export function incomeAnswer(income: IncomeRow[]) {
+function incomeAnswer(income: IncomeRow[]) {
   const byYear = new Map<number, { dividends: Decimal; rewards: Decimal; interest: Decimal; tax: Decimal }>();
   const byMonth = new Map<string, { dividends: Decimal; rewards: Decimal; interest: Decimal }>();
   const byAsset = new Map<

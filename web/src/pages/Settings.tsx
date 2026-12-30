@@ -8,6 +8,7 @@ import {
   post,
   type AppSettings,
   type AppSettingsBody,
+  type CostMethod,
   type Ok,
   type PasswordChangeBody,
   type RecoveryCodes,
@@ -614,7 +615,7 @@ function CostMethodCard() {
   const settings = useSettings();
   const { run, error } = useAction();
 
-  const change = (costMethod: "average" | "fifo") =>
+  const change = (costMethod: CostMethod) =>
     run(async () => {
       await put<AppSettings, AppSettingsBody>("/api/settings", { costMethod });
       // Every P&L figure depends on it.
@@ -633,7 +634,7 @@ function CostMethodCard() {
           <Select
             id={id}
             value={settings.data?.costMethod ?? "average"}
-            onChange={(e) => change(e.target.value as "average" | "fifo")}
+            onChange={(e) => change(e.target.value as CostMethod)}
             disabled={!settings.data}
           >
             <option value="average">{t("Average cost")}</option>

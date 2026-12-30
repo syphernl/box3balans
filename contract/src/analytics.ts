@@ -75,7 +75,10 @@ export interface Performance {
   costMethod: CostMethod;
   years: YearResult[];
   allTime: { realizedEur: string; incomeEur: string; unrealizedEur: string; resultEur: string; feesEur: string };
-  /** Each asset held, but cash, by its result: realized, unrealized and income. */
+  /**
+   * As the holdings have them (closed ones with a result too; physical and vaulted metal apart), but
+   * cash, by their result: realized, unrealized and income.
+   */
   byAsset: {
     key: string;
     assetId: number;
@@ -89,7 +92,7 @@ export interface Performance {
     incomeEur: string;
     feesEur: string;
     totalEur: string;
-    /** As for a holding: its currency when not the euro, with the parts of the result from its price and the exchange rate. */
+    /** As for a holding (Holding.localCurrency): the unrealized gain split into price and currency. */
     localCurrency: string | null;
     priceEffectEur: string | null;
     fxEffectEur: string | null;
@@ -123,7 +126,7 @@ export interface CostLine {
 export interface Costs {
   years: CostYear[];
   lines: CostLine[];
-  /** Funds held without running costs (TER): theirs are missing from the totals. */
+  /** Funds held at some time, without running costs (TER): theirs are missing from the totals. */
   fundsWithoutTer: { assetId: number; symbol: string; name: string }[];
 }
 
@@ -142,7 +145,10 @@ export interface IncomeEvent {
   netEur: string;
 }
 
-/** Income (GET /api/income): each payment, and the totals per year, month and asset. Totals are net. */
+/**
+ * Income (GET /api/income): each payment, and the totals per year, month and asset: net of the tax
+ * withheld, which the payments, years and assets give too.
+ */
 export interface IncomeResponse {
   events: IncomeEvent[];
   /** Latest year first. */
@@ -172,9 +178,12 @@ export interface IncomeResponse {
 export interface BackfillResult {
   /** When it ran (ISO 8601). */
   at: string;
-  /** The assets held that have a price feed. */
+  /**
+   * The assets ever held with a price feed that's on, but the euro: a coin priced by hand too, as its
+   * history may still be found.
+   */
   checked: number;
-  /** Those it loaded closes for; the others were loaded recently enough. */
+  /** Those it loaded closes for; the rest are in `failed`. */
   fetched: number;
   failed: { symbol: string; error: string }[];
 }
