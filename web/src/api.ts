@@ -92,6 +92,7 @@ export type {
   AccountYear,
   AccountYearRow,
   AccountYearsBody,
+  ActualReturn,
   AppSettings,
   AppSettingsBody,
   Asset,
@@ -99,16 +100,26 @@ export type {
   AssetCreateBody,
   AssetPriceBody,
   AssetUpdateBody,
+  AttributionNote,
   AuthState,
   BankImport,
   BankImportBody,
   BankYear,
+  Box3Config,
+  Box3Overview,
+  Box3PersonTax,
+  Box3PersonTotals,
+  Box3Rates,
+  Box3Row,
+  Box3Year,
   ChainInfo,
+  ChecklistItem,
   CostCategory,
   CostLine,
   CostMethod,
   Costs,
   CostYear,
+  Dossier,
   FxRate,
   HistoryPoint,
   HistoryResponse,
@@ -120,6 +131,7 @@ export type {
   IntegrationCreateBody,
   IntegrationRemoved,
   IntegrationUpdateBody,
+  LeegwaardeTables,
   Lang,
   LatestPrice,
   LoginBody,
@@ -133,6 +145,7 @@ export type {
   Mismatch,
   Ok,
   PasswordChangeBody,
+  PeildatumChecklist,
   Performance,
   Person,
   PersonCreateBody,
@@ -144,6 +157,7 @@ export type {
   RecoveryCodes,
   RecoveryCodesRenewBody,
   RefreshStatus,
+  ReturnPart,
   SetupBody,
   SignedIn,
   StatementBody,
@@ -179,192 +193,3 @@ export type {
   YearStatementBody,
   YearStatementContributionBody,
 } from "@box3balans/contract";
-
-/** What a year's peildatum (1 January) still needs, per account. */
-export interface ChecklistItem {
-  key: string;
-  // todo: now; later: after 31 December; info: worth a look.
-  status: "ok" | "todo" | "later" | "info";
-  account: string | null;
-  text: string;
-  link?: { to: string; label: string };
-}
-
-export interface PeildatumChecklist {
-  year: number;
-  day: string;
-  passed: boolean;
-  open: number;
-  items: ChecklistItem[];
-}
-
-export interface Box3Rates {
-  bankPct: string;
-  otherPct: string;
-  debtPct: string;
-  allowanceEur: string;
-  debtThresholdEur: string;
-  taxRatePct: string;
-  greenExemptEur: string;
-  greenCreditPct: string;
-  final: boolean;
-}
-
-export interface Box3Config {
-  mapping: {
-    cashByAccountKind: Record<string, Box3Category>;
-    classCategory: Record<string, Box3Category>;
-    accountOverrides: Record<string, Box3Category>;
-    // From a year on, another category for the whole account.
-    accountChanges: Record<string, { fromYear: number; category: Box3Category }>;
-  };
-  rates: Record<string, Box3Rates>;
-  years: Record<
-    string,
-    {
-      partner: boolean;
-      debtsEur: string;
-      extraOtherEur: string;
-      extraBankEur: string;
-      debtInterestEur?: string;
-      extraReturnEur?: string;
-      allocationSelfPct?: string;
-    }
-  >;
-}
-
-export interface Box3Overview {
-  years: number[];
-  config: Box3Config;
-  defaultRates: Record<string, Box3Rates>;
-  rules: { checkedAt: string; sources: Record<string, string> };
-  accounts: { id: number; name: string; kind: AccountKind; archived: boolean }[];
-}
-
-export type AttributionNote =
-  "partner-not-fiscal" | "joint-partner-share" | "child-adult" | "child-other-parent" | "child-missing";
-
-export interface Box3Row {
-  accountId: number;
-  accountName: string;
-  accountKind: string;
-  source: "transactions" | "yearly";
-  assetId: number;
-  symbol: string;
-  name: string;
-  // An account kept as values per year has no asset; its row gets the class of its kind, or "debt".
-  assetClass: AssetClass | "debt";
-  physical: boolean;
-  quantity: string;
-  unit: string;
-  priceEur: string | null;
-  priceDay: string | null;
-  valueEur: string;
-  countedEur: string;
-  category: Box3Category | "debt";
-  missingPrice: boolean;
-  owner: AccountOwner;
-  ownerChildId: number | null;
-  countedPct: string;
-  note?: AttributionNote;
-}
-
-export interface Box3PersonTotals {
-  bank: string;
-  other: string;
-  green: string;
-  debts: string;
-}
-
-export interface Box3PersonTax {
-  taxableBaseEur: string;
-  benefitEur: string;
-  taxEur: string;
-}
-
-/** Where a year's box 3 amounts come from (GET /api/box3/:year/dossier). */
-export interface Dossier {
-  year: number;
-  generatedAt: string;
-  version: string;
-  accounts: {
-    id: number;
-    sync: { provider: string; lastSyncAt: string | null } | null;
-    wallets: { chain: string; address: string }[];
-    imports: { fileName: string; at: string; inserted: number }[];
-    entries: { api: number; chain: number; csv: number; manual: number };
-    yearly: { source: string | null; updatedAt: string } | null;
-  }[];
-  // Source of each holding's close, e.g. "bitvavo:BTC-EUR"; null when not recorded (then `feed`).
-  prices: { assetId: number; day: string; source: string | null; feed: string | null }[];
-}
-
-export interface Box3Year {
-  year: number;
-  peildatum: string;
-  valuedAt: string;
-  partner: boolean;
-  rates: (Box3Rates & { source: "default" | "custom" }) | null;
-  totals: Record<Box3Category, string>;
-  otherBreakdown: { investments: string; crypto: string; metals: string; cash: string; other: string };
-  extra: { bankEur: string; otherEur: string; debtsEur: string };
-  debtsEur: string;
-  perPerson: { self: Box3PersonTotals; partner: Box3PersonTotals | null };
-  allocation: { selfPct: string; self: Box3PersonTax; partner: Box3PersonTax } | null;
-  calculation: {
-    bankEur: string;
-    otherEur: string;
-    debtsEur: string;
-    deductibleDebtsEur: string;
-    deemedReturnEur: string;
-    baseEur: string;
-    allowanceEur: string;
-    taxableBaseEur: string;
-    sharePct: string;
-    benefitEur: string;
-    taxEur: string;
-    greenEur: string;
-    greenExemptEur: string;
-    greenAboveLimitEur: string;
-    greenCreditEur: string;
-    netTaxEur: string;
-  } | null;
-  rows: Box3Row[];
-  warnings: string[];
-  actualReturn: ActualReturn;
-}
-
-export interface ReturnPart {
-  startEur: number;
-  endEur: number;
-  inEur: number;
-  outEur: number;
-  valueChangeEur: number;
-  directEur: number;
-  returnEur: number;
-}
-
-export interface ActualReturn {
-  year: number;
-  complete: boolean;
-  endDay: string;
-  parts: Record<"bank" | "investments" | "crypto" | "metals" | "cash" | "other", ReturnPart>;
-  costsEur: number;
-  taxWithheldEur: number;
-  leftOut: { category: "exempt" | "excluded"; returnEur: number }[];
-  extraReturnEur: number;
-  debtInterestEur: number;
-  totalEur: number;
-  warnings: string[];
-  comparison: {
-    deemedBenefitEur: number;
-    deemedTaxEur: number;
-    actualTaxableEur: number;
-    actualTaxEur: number;
-    // The green-investment credit, taken off both taxes.
-    greenCreditEur: number;
-    lowerTaxEur: number;
-    savingEur: number;
-    worthFiling: boolean;
-  } | null;
-}

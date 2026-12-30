@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { asc } from "drizzle-orm";
 import { z } from "zod";
 import { accounts } from "../db/schema.js";
@@ -20,14 +21,15 @@ import { LedgerData } from "../domain/valuation.js";
 import { FUTURE_PRESETS, compareWithDeemed, simulateFuture } from "../domain/box3Future.js";
 import { financialInstrumentsYear, householdGains } from "../domain/futureGains.js";
 import { HttpError } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { localToday } from "../lib/time.js";
 import { tr } from "../i18n/index.js";
 
 /**
  * GET /api/box3/:year's answer: the year with its actual return and, for the tegenbewijsregeling,
- * how that compares with the deemed-return tax. Named so web/contract/api.ts can check the web's type.
+ * how that compares with the deemed-return tax.
  */
-export function yearAnswer(result: Box3Year, actual: ActualReturn) {
+function yearAnswer(result: Box3Year, actual: ActualReturn) {
   return {
     ...result,
     actualReturn: {
@@ -49,7 +51,7 @@ export async function box3Routes(app: FastifyInstance) {
         .from(accounts)
         .orderBy(asc(accounts.name)),
     ]);
-    return {
+    return sends<Contract.Box3Overview>()({
       years,
       config,
       defaultRates: DEFAULT_RATES,
@@ -59,11 +61,11 @@ export async function box3Routes(app: FastifyInstance) {
         sources: Object.fromEntries(Object.entries(RULES.years).map(([y, r]) => [y, r.source])),
       },
       accounts: accountRows,
-    };
+    });
   });
 
   // The leegwaarderatio tables, for the preview when entering a let home's values.
-  app.get("/leegwaarderatio", async () => RULES.leegwaarderatio);
+  app.get("/leegwaarderatio", async () => sends<Contract.LeegwaardeTables>()(RULES.leegwaarderatio));
 
   app.get("/:year", async (req) => {
     const { year } = z.object({ year: z.coerce.number().int().min(2000).max(2100) }).parse(req.params);
@@ -75,7 +77,7 @@ export async function box3Routes(app: FastifyInstance) {
       computeBox3Year(db, year, config, data),
       actualReturn(db, year, config, data),
     ]);
-    return yearAnswer(result, actual);
+    return sends<Contract.Box3Year>()(yearAnswer(result, actual));
   });
 
   // What the year's peildatum needs; also for next year's, to prepare in December.
@@ -83,7 +85,7 @@ export async function box3Routes(app: FastifyInstance) {
     const { year } = z.object({ year: z.coerce.number().int().min(2000).max(2100) }).parse(req.params);
     if (year > Number(localToday().slice(0, 4)) + 1)
       throw new HttpError(400, tr("The peildatum of that year hasn't happened yet"));
-    return peildatumChecklist(db, year);
+    return sends<Contract.PeildatumChecklist>()(await peildatumChecklist(db, year));
   });
 
   // Where the year's amounts come from, for the dossier (alongside GET /:year).
@@ -91,7 +93,7 @@ export async function box3Routes(app: FastifyInstance) {
     const { year } = z.object({ year: z.coerce.number().int().min(2000).max(2100) }).parse(req.params);
     if (year > Number(localToday().slice(0, 4)))
       throw new HttpError(400, tr("The peildatum of that year hasn't happened yet"));
-    return buildDossier(db, await computeBox3Year(db, year, await loadConfig(db)));
+    return sends<Contract.Dossier>()(await buildDossier(db, await computeBox3Year(db, year, await loadConfig(db))));
   });
 
   // Box 3 of a year arranged as the income tax return asks for it.
@@ -165,6 +167,6 @@ export async function box3Routes(app: FastifyInstance) {
   app.put("/config", async (req) => {
     const config = configSchema.parse(req.body);
     await saveConfig(db, config);
-    return loadConfig(db);
+    return sends<Contract.Box3Config>()(await loadConfig(db));
   });
 }

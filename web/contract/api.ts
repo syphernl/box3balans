@@ -1,74 +1,20 @@
 /**
- * The web keeps its own copies of the server's types (src/api.ts). This file checks each copy
- * against what the server really sends, so a copy can't silently fall behind. `npm run typecheck`
- * fails when
- * - what the server sends no longer fits the web's type: a field has another type, or a required
- *   one is gone (the `export const` lines; the error says which field), or
- * - the web's type has a field the server doesn't have at all, optional ones included (the
- *   `NoneMissing` lines; the error names the field).
- * Fields only the server has are fine. Types only; this file is never run or bundled.
- *
- * What's compared is what the server builds for its answer: the route's own function where the
- * route reshapes (yearAnswer), else the domain type it returns. Sync results reach
- * the web as stored with a connection or wallet (`lastResult`), so one stored by an older version
- * can lack fields added since: a field added to them later should be optional on the web.
- *
- * Shrinking: a type that has moved to @box3balans/contract has no copy left to check here; the server
- * checks it instead (server/test/contract.test.ts, and `sends` in the routes). This file goes once
- * the last group has moved (ADR 0014, #121).
+ * What's left of the web's check of its own copies of the server's types: the copies it checked
+ * have all moved to @box3balans/contract, which the server checks (server/test/contract.test.ts, and `sends`
+ * in the routes). One list the web keeps itself is still compared here, both ways: the kinds of
+ * account only kept as values per year. Types only; this file is never run or bundled. It goes with
+ * the end of #121 (ADR 0014).
  */
-import type * as Web from "../src/api";
 import type * as WebLabels from "../src/labels";
-import type * as Box3 from "../../server/src/domain/box3.js";
-import type * as Box3Actual from "../../server/src/domain/box3Actual.js";
-import type * as Dossier from "../../server/src/domain/dossier.js";
-import type * as Household from "../../server/src/domain/household.js";
-import type * as Peildatum from "../../server/src/domain/peildatum.js";
 import type * as Yearly from "../../server/src/domain/yearly.js";
-import type * as Box3Routes from "../../server/src/routes/box3.js";
-// The routes use the app's dependencies (app.deps), which app.ts adds to Fastify's types.
-import type {} from "../../server/src/app.js";
-// What JSON makes of a value, and which fields one type lacks: the server's own check (ADR 0014).
-import type { Json, Missing } from "../../server/src/lib/sent.js";
+// What JSON makes of a value: the server's own (ADR 0014).
+import type { Json } from "../../server/src/lib/sent.js";
 
 /** A value as the server sends it. */
 declare function sent<T>(): Json<T>;
-
-/** What the server sends for S lacks these fields of the web's W. */
-type MissingSent<W, S> = Missing<W, Json<S>>;
-/** Fails, naming the field, when the web's type has a field the server doesn't send. */
-type NoneMissing<M extends never> = M;
-
-// Routes that reshape what the domain returns.
-type Box3YearSent = ReturnType<typeof Box3Routes.yearAnswer>;
-type ActualReturnSent = Box3YearSent["actualReturn"];
-
-export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
-export const checklistItem: Web.ChecklistItem = sent<Peildatum.ChecklistItem>();
-export const peildatumChecklist: Web.PeildatumChecklist = sent<Peildatum.PeildatumChecklist>();
-export const box3Rates: Web.Box3Rates = sent<Box3.Box3Rates>();
-export const box3Config: Web.Box3Config = sent<Box3.Box3Config>();
-export const box3Row: Web.Box3Row = sent<Box3.Box3Row>();
-export const box3Year: Web.Box3Year = sent<Box3YearSent>();
-export const returnPart: Web.ReturnPart = sent<Box3Actual.ReturnPart>();
-export const actualReturn: Web.ActualReturn = sent<ActualReturnSent>();
-export const dossier: Web.Dossier = sent<Dossier.Dossier>();
 
 // The kinds only kept as values per year: the same list on both sides, checked in both directions.
 type YearlyOnlyWeb = (typeof WebLabels.YEARLY_ONLY_KIND_LIST)[number];
 type YearlyOnlyServer = (typeof Yearly.YEARLY_ONLY_KIND_LIST)[number];
 export const yearlyOnlyKind: YearlyOnlyWeb = sent<YearlyOnlyServer>();
 export const yearlyOnlyKindBack: YearlyOnlyServer = sent<YearlyOnlyWeb>();
-
-export type FieldsSent = [
-  NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
-  NoneMissing<MissingSent<Web.ChecklistItem, Peildatum.ChecklistItem>>,
-  NoneMissing<MissingSent<Web.PeildatumChecklist, Peildatum.PeildatumChecklist>>,
-  NoneMissing<MissingSent<Web.Box3Rates, Box3.Box3Rates>>,
-  NoneMissing<MissingSent<Web.Box3Config, Box3.Box3Config>>,
-  NoneMissing<MissingSent<Web.Box3Row, Box3.Box3Row>>,
-  NoneMissing<MissingSent<Web.Box3Year, Box3YearSent>>,
-  NoneMissing<MissingSent<Web.ReturnPart, Box3Actual.ReturnPart>>,
-  NoneMissing<MissingSent<Web.ActualReturn, ActualReturnSent>>,
-  NoneMissing<MissingSent<Web.Dossier, Dossier.Dossier>>,
-];

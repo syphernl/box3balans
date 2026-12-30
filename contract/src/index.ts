@@ -18,3 +18,4 @@ export type * from "./metals.js";
 export type * from "./integrations.js";
 export type * from "./wallets.js";
 export type * from "./analytics.js";
+export type * from "./box3.js";

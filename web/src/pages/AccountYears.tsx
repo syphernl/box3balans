@@ -11,6 +11,7 @@ import {
   type AccountYearsBody,
   type BankImport,
   type BankImportBody,
+  type LeegwaardeTables,
   type YearField,
   type YearStatement,
   type YearStatementBody,
@@ -75,8 +76,6 @@ const zeroBlank = (v: string) => (Number(v) === 0 ? "" : toInputNumber(String(Nu
 
 /** A year's values from a bank export or year statement; what's left out stays as it is. */
 type Picked = { year: number } & Partial<Record<YearField, string | null>>;
-
-type LeegwaardeTables = { fromYear: number; bands: { upToRentPct: number; valuePct: number }[] }[];
 
 /**
  * The leegwaarderatio: a let home counts at this share of its WOZ value. A preview: the tables come
