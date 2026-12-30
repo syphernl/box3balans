@@ -54,7 +54,12 @@ export const tradeRepublicExport: BrokerFormat = {
     const migrated = new Map<string, number>();
     let unread = 0;
 
-    for (const r of table.slice(1)) {
+    // Oldest first, whichever way the file goes: a dividend is taken back after it was booked.
+    const lines = table.slice(1);
+    const when = (r?: string[]) => (r ? cell(r, at.datetime!) || cell(r, at.date!) : "");
+    if (when(lines[0]) > when(lines.at(-1))) lines.reverse();
+
+    for (const r of lines) {
       const get = (n: string) => cell(r, at[n]!);
       const n = (name: string) => Number(looseNum(get(name)) ?? 0);
       const date = utc(get("datetime")) ?? get("date");

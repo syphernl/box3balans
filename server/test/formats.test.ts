@@ -944,6 +944,21 @@ describe("broker exports", () => {
     expect(r.result.warnings).toEqual([]);
   });
 
+  it("Trade Republic's own export: a dividend taken back goes too when the file has the newest line first", () => {
+    const line = (day: string, amount: string, tax: string, id: string) =>
+      `${day}T10:00:00Z,${day},DEFAULT,CASH,DIVIDEND,STOCK,Example Inc,US0000000003,2,,${amount},,${tax},EUR,${id}`;
+    const { rows, r } = read(
+      lines(
+        "datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id",
+        line("2025-02-03", "12.00", "-1.80", "c"),
+        line("2025-02-02", "-12.00", "3.00", "b"),
+        line("2025-02-01", "12.00", "-3.00", "a"),
+      ),
+    );
+    expect(rows.map((x) => x.id)).toEqual(["c"]);
+    expect(r.result.warnings).toEqual([]);
+  });
+
   it("Trade Republic's own export: says what it can't place", () => {
     const head =
       "datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id";
