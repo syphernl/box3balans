@@ -73,7 +73,7 @@ export function WalletsPage() {
         <Card>
           <Empty title={t("No wallets yet")}>
             {t(
-              "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP or Tron address. History and balances are read from public blockchain explorers.",
+              "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP, Tron or Cronos POS address. History and balances are read from public blockchain explorers.",
             )}
           </Empty>
         </Card>

@@ -1,6 +1,8 @@
+import { bech32 } from "@scure/base";
 import { buildChains } from "../src/wallets/registry.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { D } from "../src/lib/decimal.js";
+import { cronosPosAdapter } from "../src/wallets/cronos-pos.js";
 import { movementsToEvents } from "../src/wallets/netting.js";
 import { solanaAdapter } from "../src/wallets/solana.js";
 import { tronAdapter, tronHexToBase58 } from "../src/wallets/tron.js";
@@ -315,6 +317,141 @@ describe("chain parsers (Tron)", () => {
   it("takes a T… address and refuses anything else", () => {
     expect(tronAdapter().normalise(` ${ME} `)).toBe(ME);
     expect(() => tronAdapter().normalise("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")).toThrow(/Tron address/);
+  });
+});
+
+describe("chain parsers (Cronos POS)", () => {
+  // Made-up addresses: twenty times the same byte.
+  const address = (byte: number) => bech32.encode("cro", bech32.toWords(new Uint8Array(20).fill(byte)));
+  const ME = address(1);
+  const OTHER = address(2);
+  const RELAYER = address(3);
+  const cro = (n: number) => ({ denom: "basecro", amount: String(Math.round(n * 1e8)) });
+  let height = 0;
+  const tx = (hash: string, messages: [string, object][], extra: object = {}) => ({
+    hash,
+    blockHeight: ++height * 100,
+    blockTime: "2025-03-01T10:00:00.123456789Z",
+    success: true,
+    fee: [cro(0.01)],
+    feePayer: "",
+    messages: messages.map(([type, content]) => ({ type, content })),
+    ...extra,
+  });
+  const bank = "/cosmos.bank.v1beta1.";
+  const staking = "/cosmos.staking.v1beta1.";
+  const claim = "/cosmos.distribution.v1beta1.MsgWithdrawDelegatorReward";
+  const packet = { sourcePort: "transfer", sourceChannel: "channel-0" };
+  const received = (sequence: string, denom: string, amount: number) => ({
+    params: {
+      signer: RELAYER,
+      packetSequence: sequence,
+      packet,
+      maybeMsgTransfer: { success: true, sender: "crc1x", receiver: ME, denom, amount: cro(amount).amount },
+    },
+  });
+  height = 0;
+  const TXS = [
+    tx("in", [[`${bank}MsgSend`, { fromAddress: OTHER, toAddress: ME, amount: [cro(1000)] }]]),
+    tx("stake", [[`${staking}MsgDelegate`, { delegatorAddress: ME, amount: cro(900), autoClaimedRewards: cro(0) }]]),
+    // Rewards of two validators claimed at once, and staked again.
+    tx("claim", [
+      [claim, { delegatorAddress: ME, recipientAddress: ME, amount: [cro(3)] }],
+      [claim, { delegatorAddress: ME, recipientAddress: ME, amount: [cro(2)] }],
+      [`${staking}MsgDelegate`, { delegatorAddress: ME, amount: cro(5), autoClaimedRewards: cro(0.5) }],
+    ]),
+    tx("unstake", [
+      [`${staking}MsgUndelegate`, { delegatorAddress: ME, amount: cro(400), autoClaimedRewards: cro(1) }],
+    ]),
+    tx("failed", [[`${bank}MsgSend`, { fromAddress: ME, toAddress: OTHER, amount: [cro(50)] }]], { success: false }),
+    tx("many", [
+      [
+        `${bank}MsgMultiSend`,
+        {
+          inputs: [{ address: OTHER, amount: [cro(3)] }],
+          outputs: [
+            { address: ME, amount: [cro(1)] },
+            { address: RELAYER, amount: [cro(2)] },
+          ],
+        },
+      ],
+    ]),
+    // To Cronos and refunded, since it wasn't delivered in time.
+    tx("bridge", [["/ibc.applications.transfer.v1.MsgTransfer", { params: { sender: ME, token: cro(20) } }]]),
+    tx("refund", [
+      [
+        "/ibc.core.channel.v1.MsgTimeout",
+        {
+          params: {
+            signer: RELAYER,
+            packetSequence: "7",
+            packet,
+            maybeMsgTransfer: { refundReceiver: ME, refundDenom: "basecro", refundAmount: cro(20).amount },
+          },
+        },
+      ],
+    ]),
+    // Back from Cronos; a second relayer brings the same packet, and another chain's token isn't CRO.
+    tx("back", [["/ibc.core.channel.v1.MsgRecvPacket", received("8", "transfer/channel-0/basecro", 40)]]),
+    tx("again", [["/ibc.core.channel.v1.MsgRecvPacket", received("0", "transfer/channel-0/basecro", 40)]]),
+    tx("atom", [["/ibc.core.channel.v1.MsgRecvPacket", received("9", "uatom", 5)]]),
+  ];
+  const routes = (calls: string[], txs = TXS) =>
+    fakeFetch({
+      [`cronos-pos.org/explorer/api/v1/accounts/${ME}/transactions`]: (url: string) => {
+        calls.push(url);
+        const page = Number(new URL(url).searchParams.get("page"));
+        const newest = [...txs].reverse();
+        // Six to a page, the last of a page coming again on the next.
+        return { result: newest.slice((page - 1) * 5, page * 5 + 1), pagination: { total_page: 3 } };
+      },
+      [`cronos-pos.org/explorer/api/v1/accounts/${ME}`]: {
+        result: {
+          balance: [cro(142.45), { denom: "ibc/ABC", amount: "999" }],
+          bondedBalance: [cro(505)],
+          unbondingBalance: [cro(400)],
+        },
+      },
+    });
+
+  it("reads transfers, staking rewards and fees; what's staked stays yours", async () => {
+    const r = await cronosPosAdapter().fetch([{ address: ME }], ctx(routes([])));
+    expect(Object.fromEntries(r.movements.map((m) => [m.tx, m.amount.toFixed()]))).toEqual({
+      in: "1000",
+      many: "1",
+      bridge: "-20",
+      refund: "20",
+      back: "40",
+    });
+    expect(r.movements).toHaveLength(5);
+    expect(Object.fromEntries(r.rewards!.map((x) => [x.id.split(":")[0], x.amount.toFixed()]))).toEqual({
+      claim: "5.5",
+      unstake: "1",
+    });
+    // Only what this address signed, the failed one too.
+    expect(r.fees.map((f) => f.tx).sort()).toEqual(["bridge", "claim", "failed", "stake", "unstake"]);
+    // 1000 + 1 − 20 + 20 + 40 moved, 6.5 in rewards, 5 × 0.01 in fees = 1,047.45, and the explorer has
+    // 142.45 free + 505 staked + 400 being unstaked.
+    const sum = [...r.movements, ...r.rewards!].reduce((x, m) => x.plus(m.amount), D(0));
+    expect(r.fees.reduce((x, f) => x.minus(f.amount), sum).toFixed()).toBe("1047.45");
+    expect(r.balances.map((b) => b.quantity)).toEqual(["1047.45"]);
+    expect(r.cursor).toEqual({ heights: { [ME]: 1100 } });
+  });
+
+  it("stops at what it read last time", async () => {
+    const calls: string[] = [];
+    const r = await cronosPosAdapter().fetch([{ address: ME }], ctx(routes(calls), { heights: { [ME]: 900 } }));
+    expect(calls).toHaveLength(1);
+    expect(r.movements.map((m) => m.tx)).toEqual(["back"]);
+    expect(r.cursor).toEqual({ heights: { [ME]: 1100 } });
+  });
+
+  it("takes a cro1… address and refuses a Cronos (0x), validator or mistyped one", () => {
+    const chain = cronosPosAdapter();
+    expect(chain.normalise(` ${ME.toUpperCase()} `)).toBe(ME);
+    const validator = bech32.encode("crocncl", bech32.toWords(new Uint8Array(20).fill(1)));
+    for (const bad of ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", validator, `${ME.slice(0, -1)}q`, ""])
+      expect(() => chain.normalise(bad)).toThrow(/Cronos POS address/);
   });
 });
 

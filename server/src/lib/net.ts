@@ -68,6 +68,7 @@ export const DESTINATIONS: Destination[] = [
       "api.mainnet-beta.solana.com",
       "api.trongrid.io",
       "xrplcluster.com",
+      "cronos-pos.org",
     ],
   },
   {
