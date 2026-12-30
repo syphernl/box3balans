@@ -358,8 +358,9 @@ async function spotPairs(ctx: ProviderContext): Promise<Pairs> {
 async function keyInfo(c: Creds, ctx: ProviderContext): Promise<{ readOnly: boolean; expires: Date | null } | null> {
   try {
     const k = await call<{ readOnly?: number; expiredAt?: string }>(c, ctx, "user/query-api");
+    // A key tied to an IP address doesn't expire: Bybit then gives 1 January 1970.
     const expires = k.expiredAt ? new Date(k.expiredAt) : null;
-    return { readOnly: Number(k.readOnly) === 1, expires: expires && !Number.isNaN(+expires) ? expires : null };
+    return { readOnly: Number(k.readOnly) === 1, expires: expires && expires.getTime() > 0 ? expires : null };
   } catch (e) {
     // A key Bybit refuses outright is said by the calls after this one.
     if (e instanceof BybitRefused) return null;
