@@ -6,6 +6,7 @@ import {
   get,
   put,
   post,
+  type AppSettings,
   type Ok,
   type PasswordChangeBody,
   type RecoveryCodes,
@@ -53,11 +54,6 @@ function applyTheme(theme: Theme) {
   } catch {}
   if (theme === "system") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
-}
-
-interface AppSettings {
-  costMethod: "average" | "fifo";
-  language: Lang;
 }
 
 const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: () => get<AppSettings>("/api/settings") });

@@ -9,7 +9,7 @@
  * Fields only the server has are fine. Types only; this file is never run or bundled.
  *
  * What's compared is what the server builds for its answer: the route's own function where the
- * route reshapes (yearAnswer, incomeAnswer), else the domain type it returns. Sync results reach
+ * route reshapes (yearAnswer), else the domain type it returns. Sync results reach
  * the web as stored with a connection or wallet (`lastResult`), so one stored by an older version
  * can lack fields added since: a field added to them later should be optional on the web.
  *
@@ -22,12 +22,9 @@ import type * as WebLabels from "../src/labels";
 import type * as Box3 from "../../server/src/domain/box3.js";
 import type * as Box3Actual from "../../server/src/domain/box3Actual.js";
 import type * as Dossier from "../../server/src/domain/dossier.js";
-import type * as History from "../../server/src/domain/history.js";
 import type * as Household from "../../server/src/domain/household.js";
 import type * as Peildatum from "../../server/src/domain/peildatum.js";
-import type * as Performance from "../../server/src/domain/performance.js";
 import type * as Yearly from "../../server/src/domain/yearly.js";
-import type * as AnalyticsRoutes from "../../server/src/routes/analytics.js";
 import type * as Box3Routes from "../../server/src/routes/box3.js";
 // The routes use the app's dependencies (app.deps), which app.ts adds to Fastify's types.
 import type {} from "../../server/src/app.js";
@@ -42,20 +39,13 @@ type MissingSent<W, S> = Missing<W, Json<S>>;
 /** Fails, naming the field, when the web's type has a field the server doesn't send. */
 type NoneMissing<M extends never> = M;
 
-// Routes that reshape what the domain returns. (The ledger's own IncomeEvent is another thing.)
+// Routes that reshape what the domain returns.
 type Box3YearSent = ReturnType<typeof Box3Routes.yearAnswer>;
 type ActualReturnSent = Box3YearSent["actualReturn"];
-type IncomeSent = ReturnType<typeof AnalyticsRoutes.incomeAnswer>;
-type IncomeEventSent = IncomeSent["events"][number];
 
 export const attributionNote: Web.AttributionNote = sent<Household.AttributionNote>();
 export const checklistItem: Web.ChecklistItem = sent<Peildatum.ChecklistItem>();
 export const peildatumChecklist: Web.PeildatumChecklist = sent<Peildatum.PeildatumChecklist>();
-export const historyPoint: Web.HistoryPoint = sent<History.HistoryPoint>();
-export const yearResult: Web.YearResult = sent<Performance.YearResult>();
-export const realizedRow: Web.RealizedRow = sent<Performance.RealizedRow>();
-export const incomeEvent: Web.IncomeEvent = sent<IncomeEventSent>();
-export const incomeResponse: Web.IncomeResponse = sent<IncomeSent>();
 export const box3Rates: Web.Box3Rates = sent<Box3.Box3Rates>();
 export const box3Config: Web.Box3Config = sent<Box3.Box3Config>();
 export const box3Row: Web.Box3Row = sent<Box3.Box3Row>();
@@ -74,11 +64,6 @@ export type FieldsSent = [
   NoneMissing<MissingSent<Web.AttributionNote, Household.AttributionNote>>,
   NoneMissing<MissingSent<Web.ChecklistItem, Peildatum.ChecklistItem>>,
   NoneMissing<MissingSent<Web.PeildatumChecklist, Peildatum.PeildatumChecklist>>,
-  NoneMissing<MissingSent<Web.HistoryPoint, History.HistoryPoint>>,
-  NoneMissing<MissingSent<Web.YearResult, Performance.YearResult>>,
-  NoneMissing<MissingSent<Web.RealizedRow, Performance.RealizedRow>>,
-  NoneMissing<MissingSent<Web.IncomeEvent, IncomeEventSent>>,
-  NoneMissing<MissingSent<Web.IncomeResponse, IncomeSent>>,
   NoneMissing<MissingSent<Web.Box3Rates, Box3.Box3Rates>>,
   NoneMissing<MissingSent<Web.Box3Config, Box3.Box3Config>>,
   NoneMissing<MissingSent<Web.Box3Row, Box3.Box3Row>>,

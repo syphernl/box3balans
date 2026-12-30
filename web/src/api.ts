@@ -92,6 +92,8 @@ export type {
   AccountYear,
   AccountYearRow,
   AccountYearsBody,
+  AppSettings,
+  AppSettingsBody,
   Asset,
   AssetCandidate,
   AssetCreateBody,
@@ -102,8 +104,17 @@ export type {
   BankImportBody,
   BankYear,
   ChainInfo,
+  CostCategory,
+  CostLine,
+  CostMethod,
+  Costs,
+  CostYear,
   FxRate,
+  HistoryPoint,
+  HistoryResponse,
   Holding,
+  IncomeEvent,
+  IncomeResponse,
   Integration,
   IntegrationAdded,
   IntegrationCreateBody,
@@ -122,12 +133,14 @@ export type {
   Mismatch,
   Ok,
   PasswordChangeBody,
+  Performance,
   Person,
   PersonCreateBody,
   PersonUpdateBody,
   PortfolioView,
   PriceStatus,
   ProviderInfo,
+  RealizedRow,
   RecoveryCodes,
   RecoveryCodesRenewBody,
   RefreshStatus,
@@ -161,6 +174,7 @@ export type {
   WalletAddressUpdateBody,
   WalletSyncBody,
   WalletSyncResult,
+  YearResult,
   YearStatement,
   YearStatementBody,
   YearStatementContributionBody,
@@ -182,108 +196,6 @@ export interface PeildatumChecklist {
   passed: boolean;
   open: number;
   items: ChecklistItem[];
-}
-
-export interface HistoryPoint {
-  day: string;
-  totalEur: number;
-  byClass: Record<AssetClass, number>;
-  investedEur: number;
-  unrealizedEur: number;
-}
-
-export interface HistoryResponse {
-  points: HistoryPoint[];
-  estimated: { symbol: string; until: string }[];
-}
-
-export interface YearResult {
-  year: number;
-  realizedEur: string;
-  dividendsEur: string;
-  rewardsEur: string;
-  interestEur: string;
-  incomeEur: string;
-  unrealizedChangeEur: string;
-  resultEur: string;
-  feesEur: string;
-  taxWithheldEur: string;
-  netWorthStartEur: string | null;
-  netWorthEndEur: string;
-}
-
-export interface RealizedRow {
-  kind: "sale" | "fee";
-  txId: number;
-  date: string;
-  assetId: number;
-  symbol: string;
-  name: string;
-  accountName: string;
-  quantity: string;
-  proceedsEur: string;
-  costEur: string;
-  gainEur: string;
-  physical: boolean;
-}
-
-export interface Performance {
-  costMethod: "average" | "fifo";
-  years: YearResult[];
-  allTime: { realizedEur: string; incomeEur: string; unrealizedEur: string; resultEur: string; feesEur: string };
-  byAsset: {
-    key: string;
-    assetId: number;
-    name: string;
-    symbol: string;
-    assetClass: AssetClass;
-    valueEur: string;
-    costEur: string;
-    unrealizedEur: string;
-    realizedEur: string;
-    incomeEur: string;
-    feesEur: string;
-    totalEur: string;
-    localCurrency: string | null;
-    priceEffectEur: string | null;
-    fxEffectEur: string | null;
-  }[];
-  realized: RealizedRow[];
-}
-
-export interface IncomeEvent {
-  txId: number;
-  date: string;
-  kind: "dividend" | "reward" | "interest";
-  assetId: number;
-  symbol: string;
-  name: string;
-  accountName: string;
-  grossEur: string;
-  taxEur: string;
-  netEur: string;
-}
-
-export interface IncomeResponse {
-  events: IncomeEvent[];
-  byYear: {
-    year: number;
-    dividendsEur: string;
-    rewardsEur: string;
-    interestEur: string;
-    totalEur: string;
-    taxWithheldEur: string;
-  }[];
-  byMonth: { month: string; dividendsEur: string; rewardsEur: string; interestEur: string }[];
-  byAsset: {
-    assetId: number;
-    symbol: string;
-    name: string;
-    count: number;
-    grossEur: string;
-    taxEur: string;
-    netEur: string;
-  }[];
 }
 
 export interface Box3Rates {
