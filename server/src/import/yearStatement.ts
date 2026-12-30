@@ -86,7 +86,7 @@ export const TEMPLATES: StatementTemplate[] = [
     year: /Financieel Jaaroverzicht (\d{4})\b/,
     group: /^NL\d{2} ?RABO(?: ?\d{4}){2} ?\d{2}\s+[A-Z]{3}\s/,
     debit: /\d\s+D$/,
-    foreign: /^NL\d{2} ?RABO(?: ?\d{4}){2} ?\d{2}\s+(?!EUR\s)[A-Z]{3}\s/,
+    foreign: /^(?!.*\sEUR\s)/,
     fields: [
       { field: "valueEur", label: /^Saldo 01-01-\d{4}/ },
       { field: "valueEur", label: /^Saldo 31-12-\d{4}/, nextYear: true },
