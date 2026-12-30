@@ -898,6 +898,70 @@ describe("broker exports", () => {
     expect(rows[4]).toMatchObject({ time: "10:25:01", isin: "US88160R1014" });
   });
 
+  it("Trade Republic's own export: card payments and refunds by their sign, moves and reversals left out", () => {
+    const row = (day: string, category: string, type: string, asset: string, money: string, id: string) =>
+      `"${day}T10:00:00.000000Z","${day}","DEFAULT","${category}","${type}",${asset},${money},"EUR","","","","","${id}","","","",""`;
+    const none = '"","","","",""';
+    const stock = (shares: string, price = "") => `"STOCK","Example Inc","US0000000003","${shares}","${price}"`;
+    const { id, rows, skipped, r } = read(
+      lines(
+        "datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,original_amount,original_currency,fx_rate,description,transaction_id,counterparty_name,counterparty_iban,payment_reference,mcc_code",
+        row("2025-01-02", "CASH", "CUSTOMER_INBOUND", none, '"1010.00","-10.00",""', "a"),
+        row("2025-01-03", "TRADING", "BUY", stock("2.5000", "40.00"), '"-100.00","-1.00","-0.30"', "b"),
+        row("2025-01-04", "TRADING", "BUY", '"CRYPTO","Bitcoin","BTC","0.001","40000"', '"-40.00","-1.00",""', "c"),
+        row("2025-02-01", "CASH", "DIVIDEND", stock("2.5000"), '"12.00","","-3.00"', "d"),
+        row("2025-02-02", "CASH", "DIVIDEND", stock("2.5000"), '"-12.00","","3.00"', "e"),
+        row("2025-02-02", "CASH", "DIVIDEND", stock("2.5000"), '"12.00","","-1.80"', "f"),
+        row("2025-03-01", "CASH", "CARD_TRANSACTION", none, '"-25.50","",""', "g"),
+        row("2025-03-02", "CASH", "CARD_TRANSACTION", none, '"5.50","",""', "h"),
+        row("2025-03-03", "CASH", "BENEFITS_SAVEBACK", none, '"0.26","",""', "i"),
+        row("2025-04-01", "CASH", "INTEREST_PAYMENT", none, '"3.21","",""', "j"),
+        row("2025-05-01", "DELIVERY", "MIGRATION", stock("-2.5000"), '"","",""', "k"),
+        row("2025-05-01", "DELIVERY", "MIGRATION", stock("2.5000"), '"","",""', "l"),
+        row("2025-06-01", "TRADING", "SELL", stock("-1.0000", "60.00"), '"60.00","-1.00",""', "m"),
+      ),
+    );
+    expect(id).toBe("trade-republic-export");
+    expect(
+      rows.map((x) => [x.id, x.type, x.quantity ?? x.amount, x.total ?? x.tax ?? "", x.fee ?? "", x.assetType]),
+    ).toEqual([
+      // 1010 less the 10 the top-up cost.
+      ["a", "deposit", "1000", "", "", "cash"],
+      ["b", "buy", "2.5000", "100", "1", "stock"],
+      ["b:tax", "withdrawal", "0.3", "", "", "cash"],
+      ["c", "buy", "0.001", "40", "1", "crypto"],
+      // Booked, taken back and booked again with other tax: only the last.
+      ["f", "dividend", "12", "1.8", "", "stock"],
+      ["g", "withdrawal", "25.5", "", "", "cash"],
+      ["h", "deposit", "5.5", "", "", "cash"],
+      ["i", "deposit", "0.26", "", "", "cash"],
+      ["j", "reward", "3.21", "", "", "cash"],
+      ["m", "sell", "1.0000", "60", "1", "stock"],
+    ]);
+    expect(rows[1]).toMatchObject({ date: "2025-01-03T10:00:00Z", isin: "US0000000003", name: "Example Inc" });
+    expect(rows[3]).toMatchObject({ symbol: "BTC" });
+    expect(Object.values(skipped).sort()).toEqual([1, 2]);
+    expect(r.result.warnings).toEqual([]);
+  });
+
+  it("Trade Republic's own export: says what it can't place", () => {
+    const head =
+      "datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id";
+    const at = "2025-05-01T10:00:00Z,2025-05-01,DEFAULT";
+    const { rows, r } = read(
+      lines(
+        head,
+        `${at},CORPORATE_ACTION,SPLIT,STOCK,Example Inc,US0000000003,20,,,,,EUR,a`,
+        `${at},DELIVERY,MIGRATION,STOCK,Example Inc,US0000000003,-2,,,,,EUR,b`,
+        `${at},CASH,DIVIDEND,STOCK,Example Inc,US0000000003,2,,-1.00,,,EUR,c`,
+      ),
+    );
+    expect(rows).toEqual([]);
+    expect(r.result.warnings).toHaveLength(2);
+    expect(r.result.warnings[0]).toMatch(/US0000000003/);
+    expect(r.result.warnings[1]).toMatch(/^2 lines/);
+  });
+
   it("Trading 212: costs from every fee column, dividends gross in the security's currency, pence to pounds", () => {
     const { id, rows, skipped } = read(
       lines(
