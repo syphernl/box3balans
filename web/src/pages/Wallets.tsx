@@ -7,9 +7,13 @@ import {
   post,
   put,
   type ChainInfo,
+  type Ok,
   type SyncStarted,
   type WalletAddress,
   type WalletAddressAdded,
+  type WalletAddressCreateBody,
+  type WalletAddressUpdateBody,
+  type WalletSyncBody,
   type WalletSyncResult,
 } from "../api";
 import { Mismatches } from "../components/Mismatches";
@@ -130,7 +134,7 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
     setError(undefined);
     try {
       // Starts in the background; the page polls while `running` is set.
-      await post<SyncStarted>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      await post<SyncStarted, WalletSyncBody>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -158,7 +162,11 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
       return;
     try {
       await del(`/api/wallets/${w.id}?deleteTransactions=${purge}`);
-      if (!last) await post<SyncStarted>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      if (!last)
+        await post<SyncStarted, WalletSyncBody>("/api/wallets/sync", {
+          accountId: group.accountId,
+          chain: group.chain,
+        });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -166,7 +174,8 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
   };
 
   const toggleUnlisted = async () => {
-    for (const w of group.rows) await put(`/api/wallets/${w.id}`, { includeUnlisted: !includeUnlisted });
+    for (const w of group.rows)
+      await put<Ok, WalletAddressUpdateBody>(`/api/wallets/${w.id}`, { includeUnlisted: !includeUnlisted });
     await syncNow();
   };
 
@@ -294,14 +303,15 @@ function AddModal({ chains, onClose }: { chains: ChainInfo[]; onClose: () => voi
     try {
       for (const c of targets) {
         setBusy(t("Adding {chain}…", { chain: label_(c) }));
-        const res = await post<WalletAddressAdded>("/api/wallets", {
+        // Each field written out, so its name is checked (a conditional spread's aren't); undefined
+        // where it doesn't apply, which JSON leaves out.
+        const res = await post<WalletAddressAdded, WalletAddressCreateBody>("/api/wallets", {
           chain: c,
           address,
           label: label || null,
           scriptType: xpub && scriptType ? scriptType : null,
-          ...(accountId
-            ? { accountId }
-            : { accountName: accountName.trim() || t("{chain} wallet", { chain: info.label }) }),
+          accountId,
+          accountName: accountId ? undefined : accountName.trim() || t("{chain} wallet", { chain: info.label }),
         });
         accountId = res.accountId; // further chains go into the same account
         out.push({ chain: c, result: null });

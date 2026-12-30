@@ -15,6 +15,7 @@ import type * as Imports from "../src/routes/imports.js";
 import type * as Integrations from "../src/routes/integrations.js";
 import type * as Metals from "../src/routes/metals.js";
 import type * as Transactions from "../src/routes/transactions.js";
+import type * as Wallets from "../src/routes/wallets.js";
 
 // The contract's types against the server's own (ADR 0014). Checked by `npm run typecheck`: running
 // these tests only shows that they compile. Each comparison goes both ways, so a word added on one
@@ -100,5 +101,11 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Integrations.integrationCreateBody>>().toEqualTypeOf<Contract.IntegrationCreateBody>();
     expectTypeOf<z.input<typeof Integrations.integrationUpdateBody>>().toEqualTypeOf<Contract.IntegrationUpdateBody>();
     expectTypeOf<z.input<typeof Imports.statementBody>>().toEqualTypeOf<Contract.StatementBody>();
+  });
+
+  it("wallets", () => {
+    expectTypeOf<z.input<typeof Wallets.walletAddressCreateBody>>().toEqualTypeOf<Contract.WalletAddressCreateBody>();
+    expectTypeOf<z.input<typeof Wallets.walletAddressUpdateBody>>().toEqualTypeOf<Contract.WalletAddressUpdateBody>();
+    expectTypeOf<z.input<typeof Wallets.walletSyncBody>>().toEqualTypeOf<Contract.WalletSyncBody>();
   });
 });
