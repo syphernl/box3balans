@@ -3,11 +3,13 @@ import { describe, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import type * as schema from "../src/db/schema.js";
 import type { Category } from "../src/domain/box3.js";
-import type { TxType } from "../src/domain/ledger.js";
+import type { CostCategory } from "../src/domain/costs.js";
+import type { CostMethod, TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
+import type * as Analytics from "../src/routes/analytics.js";
 import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Household from "../src/routes/household.js";
@@ -41,6 +43,8 @@ describe("the words the whole API shares", () => {
     expectTypeOf<Contract.YearField>().toEqualTypeOf<YearField>();
     expectTypeOf<Contract.Box3Category>().toEqualTypeOf<Category>();
     expectTypeOf<Contract.Lang>().toEqualTypeOf<Language>();
+    expectTypeOf<Contract.CostMethod>().toEqualTypeOf<CostMethod>();
+    expectTypeOf<Contract.CostCategory>().toEqualTypeOf<CostCategory>();
   });
 });
 
@@ -107,5 +111,9 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Wallets.walletAddressCreateBody>>().toEqualTypeOf<Contract.WalletAddressCreateBody>();
     expectTypeOf<z.input<typeof Wallets.walletAddressUpdateBody>>().toEqualTypeOf<Contract.WalletAddressUpdateBody>();
     expectTypeOf<z.input<typeof Wallets.walletSyncBody>>().toEqualTypeOf<Contract.WalletSyncBody>();
+  });
+
+  it("analysis", () => {
+    expectTypeOf<z.input<typeof Analytics.appSettingsBody>>().toEqualTypeOf<Contract.AppSettingsBody>();
   });
 });

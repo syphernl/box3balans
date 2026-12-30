@@ -7,6 +7,7 @@ import {
   put,
   post,
   type AppSettings,
+  type AppSettingsBody,
   type Ok,
   type PasswordChangeBody,
   type RecoveryCodes,
@@ -615,7 +616,7 @@ function CostMethodCard() {
 
   const change = (costMethod: "average" | "fifo") =>
     run(async () => {
-      await put("/api/settings", { costMethod });
+      await put<AppSettings, AppSettingsBody>("/api/settings", { costMethod });
       // Every P&L figure depends on it.
       await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
     });
@@ -675,7 +676,7 @@ function LanguageField() {
   const { run, error } = useAction();
   const change = (language: Lang) =>
     run(async () => {
-      await put("/api/settings", { language });
+      await put<AppSettings, AppSettingsBody>("/api/settings", { language });
       followLanguage(language);
     });
   return (
