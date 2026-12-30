@@ -9,7 +9,7 @@ export interface ChainInfo {
   nativeSymbol: string;
   /** Help text for the address field. */
   addressHint: string;
-  /** Takes an extended public key (xpub, ypub, zpub) as well as an address. */
+  /** Takes an extended public key (such as an xpub or zpub) as well as an address. */
   supportsXpub: boolean;
   /** The script types an extended key can be read as; empty for a chain without them. */
   scriptTypes: string[];
@@ -44,9 +44,15 @@ export interface WalletSyncResult {
    */
   newAssets: string[];
   mismatches: Mismatch[];
-  /** Tokens CoinGecko doesn't know (likely spam), left out; empty when unlisted tokens are included. */
+  /**
+   * Tokens left out: those CoinGecko doesn't know (likely spam) and those the explorer flags as spam.
+   * Empty when unlisted tokens are included.
+   */
   skippedTokens: { symbol: string; contract: string }[];
-  /** Tokens not identified yet (CoinGecko's rate limit), added on a later sync. */
+  /**
+   * Tokens not identified yet (CoinGecko's rate limit, or the most it looks up in one sync), added on a
+   * later sync.
+   */
   pendingTokens: number;
   /** Older history is still being read, in later syncs. */
   partial: boolean;
@@ -63,14 +69,17 @@ export interface WalletAddress {
   accountId: number;
   accountName: string;
   chain: string;
-  /** As stored: a Cardano address becomes its stake address. */
+  /** As stored: a Cardano address with a stake part becomes its stake address. */
   address: string;
   label: string | null;
-  /** How an extended key is read; null: the chain's default. */
+  /** How an extended key is read; null: as its prefix says (zpub: p2wpkh). */
   scriptType: string | null;
-  /** Tokens CoinGecko doesn't know are imported too. */
+  /** Tokens CoinGecko doesn't know are imported too; on for one address, it counts for its wallet on the chain. */
   includeUnlisted: boolean;
-  /** Off: it doesn't sync on its own. */
+  /**
+   * Off: its wallet's syncs leave it out, so the chain is read again without it. With none left on,
+   * a sync fails.
+   */
   enabled: boolean;
   /** When the last sync ended (ISO 8601); null before the first. */
   lastSyncAt: string | null;
@@ -87,7 +96,10 @@ export interface WalletAddressAdded {
   accountId: number;
   /** As stored. */
   address: string;
-  /** Its wallet's first sync on the chain started, in the background; false when that wasn't asked. */
+  /**
+   * Its wallet's sync on the chain started, in the background; false when that wasn't asked, or one
+   * is running already.
+   */
   started: boolean;
 }
 
