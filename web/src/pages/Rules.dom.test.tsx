@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Asset } from "../api";
+import type { Asset, Box3Config, Box3ConfigBody } from "../api";
 import { reply } from "../test/api";
 import demo from "../test/demo.fixture.json";
 import { showPage } from "../test/pages";
@@ -17,10 +17,49 @@ afterEach(() => {
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
+/** An amount as the server keeps it: a string, with a decimal point. */
+const amount = (v: string | number | undefined, otherwise = "0") =>
+  v === undefined ? otherwise : String(v).replace(",", ".");
+
+/** The settings as the server keeps and sends them back: amounts as strings, what's left out filled in. */
+const kept = (b: Box3ConfigBody): Box3Config => ({
+  mapping: { ...b.mapping, accountChanges: b.mapping.accountChanges ?? {} },
+  rates: Object.fromEntries(
+    Object.entries(b.rates).map(([y, r]) => [
+      y,
+      {
+        bankPct: amount(r.bankPct),
+        otherPct: amount(r.otherPct),
+        debtPct: amount(r.debtPct),
+        allowanceEur: amount(r.allowanceEur),
+        debtThresholdEur: amount(r.debtThresholdEur),
+        taxRatePct: amount(r.taxRatePct),
+        greenExemptEur: amount(r.greenExemptEur),
+        greenCreditPct: amount(r.greenCreditPct),
+        final: r.final,
+      },
+    ]),
+  ),
+  years: Object.fromEntries(
+    Object.entries(b.years).map(([y, v]) => [
+      y,
+      {
+        partner: v.partner,
+        debtsEur: amount(v.debtsEur),
+        extraOtherEur: amount(v.extraOtherEur),
+        extraBankEur: amount(v.extraBankEur),
+        debtInterestEur: amount(v.debtInterestEur),
+        extraReturnEur: amount(v.extraReturnEur),
+        allocationSelfPct: amount(v.allocationSelfPct, "50"),
+      },
+    ]),
+  ),
+});
+
 describe("box 3 rules and rates", () => {
   it("saves a changed rate for a year, starting from the built-in figures, and can reset it", async () => {
     const api = showPage("/box3?year=2025", "box3", <Box3Page />, {
-      "PUT /api/box3/config": (b: unknown) => b,
+      "PUT /api/box3/config": reply<Box3Config, Box3ConfigBody>(kept),
     });
     const card = (await screen.findByRole("heading", { name: "Regels en tarieven" })).closest("section")!;
     fireEvent.click(within(card).getByRole("button", { name: "Tonen" }));

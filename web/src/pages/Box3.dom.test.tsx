@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Box3Year } from "../api";
 import fixture from "../test/box3.fixture.json";
-import { fakeApi } from "../test/api";
+import { fakeApi, reply } from "../test/api";
 import { Box3Page } from "./Box3";
 
 /**
@@ -55,10 +56,11 @@ describe("Box 3 page", () => {
   });
 
   it("shows the warnings the server gives for a year", async () => {
-    const year = {
-      ...fixture["/api/box3/2025"],
+    // The recorded year isn't checked; the answer made from it is.
+    const year = reply<Box3Year>({
+      ...(fixture["/api/box3/2025"] as Box3Year),
       warnings: ["Er is € 12,50 rente bijgeschreven in de eerste week van januari 2025."],
-    };
+    });
     show({ ...fixture, "/api/box3/2025": year });
     expect(await screen.findByText(/rente bijgeschreven in de eerste week van januari 2025/)).toBeTruthy();
   });
