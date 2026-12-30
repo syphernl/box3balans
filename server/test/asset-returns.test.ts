@@ -135,7 +135,16 @@ describe("money-weighted return per holding", () => {
       price: "1100",
       occurredAt: new Date("2024-01-01T12:00:00Z"),
     });
+    // Bought once more on the day everything was sold.
+    const topped = await newAsset("TOPPED", { assetClass: "crypto" });
+    for (const [type, quantity, price, at] of [
+      ["buy", "1", "100", "2024-06-01T12:00:00Z"],
+      ["buy", "1", "110", "2024-06-03T10:00:00Z"],
+      ["sell", "2", "110", "2024-06-03T12:00:00Z"],
+    ] as const)
+      await tx({ assetId: topped, type, quantity, price, occurredAt: new Date(at) });
     const r = await returns([[`a${quick}`, 0.001]]);
+    expect(r.key(`a${topped}`)!.pct).toBeCloseTo(10, 2);
     expect(r.key(`a${quick}`)!.annualised).toBe(false);
     expect(r.key(`a${quick}`)!.pct).toBeCloseTo(21, 2);
     expect(r.key(`a${year}`)).toEqual(TEN);

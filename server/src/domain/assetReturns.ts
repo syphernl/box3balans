@@ -138,9 +138,9 @@ export async function moneyWeightedReturns(
     for (const [k, fs] of flows) {
       const value = values.get(k) ?? 0;
       const first = fs.reduce((m, f) => (f.day < m ? f.day : m), today);
-      const last = fs.reduce((m, f) => (f.day > m.day ? f : m));
+      const lastDay = fs.reduce((m, f) => (f.day > m ? f.day : m), first);
       // Less than a cent left after money came out: sold.
-      const end = value < 0.005 && last.amount > 0 ? last.day : today;
+      const end = value < 0.005 && fs.some((f) => f.day === lastDay && f.amount > 0) ? lastDay : today;
       const held = (Date.parse(end) - Date.parse(first)) / 86_400_000;
       const annualised = held >= 365;
       const v = xirr([...fs, { day: end, amount: value }], annualised ? 365 : Math.max(held, 1));
