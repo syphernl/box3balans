@@ -101,7 +101,7 @@ export async function box3Routes(app: FastifyInstance) {
     const { year } = z.object({ year: z.coerce.number().int().min(2000).max(2100) }).parse(req.params);
     if (year > Number(localToday().slice(0, 4)))
       throw new HttpError(400, tr("The peildatum of that year hasn't happened yet"));
-    return taxReturnOverview(db, year, await loadConfig(db));
+    return sends<Contract.TaxReturn>()(await taxReturnOverview(db, year, await loadConfig(db)));
   });
 
   // The planned actual-return system (proposed from 2029) applied to your past years. Not law yet:
@@ -154,14 +154,14 @@ export async function box3Routes(app: FastifyInstance) {
         financialInstruments: financialInstrumentsYear(actual.financialInstruments, gains?.years.get(year)),
       });
     }
-    return {
+    return sends<Contract.FutureResponse>()({
       presets: Object.entries(FUTURE_PRESETS).map(([id, p]) => ({ id, ...p })),
       preset: q.preset,
       params,
       today: localToday(),
       rows: simulateFuture(inputs, params).reverse(),
       warnings: gains?.warnings ?? [],
-    };
+    });
   });
 
   app.put("/config", async (req) => {

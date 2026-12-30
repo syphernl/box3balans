@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { get, type Box3Year } from "../api";
+import { get, type Box3Year, type FutureResponse } from "../api";
 import { Alert, Badge, Card, Field, Input, Select, Spinner, cx } from "../components/ui";
 import { date, eur, parseNumberInput } from "../format";
 import { getLang, t, tj, tn } from "../i18n";
@@ -203,38 +203,6 @@ export function ActualReturnCard({ y }: { y: Box3Year }) {
       </div>
     </Card>
   );
-}
-
-interface FutureRow {
-  year: number;
-  complete: boolean;
-  resultEur: number;
-  allowanceEur: number;
-  lossUsedEur: number;
-  carriedBackEur: number;
-  taxableEur: number;
-  taxEur: number;
-  lossBalanceEur: number;
-  propertyGainPendingEur: number;
-  capitalGainEur: number | null;
-  deemedTaxEur: number | null;
-  differenceEur: number | null;
-}
-
-interface FutureParams {
-  ratePct: number;
-  topRatePct: number;
-  topRateFromEur: number;
-  allowanceEur: number;
-  lossThresholdEur: number;
-  carryBackYears: number;
-  propertyPct: number;
-}
-
-interface FutureResponse {
-  params: FutureParams;
-  rows: FutureRow[];
-  warnings: string[];
 }
 
 /** The planned actual-return system (proposed from 2029) applied to your past years, with editable assumptions. */

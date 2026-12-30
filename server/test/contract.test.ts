@@ -2,12 +2,12 @@ import type * as Contract from "@box3balans/contract";
 import { describe, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import type * as schema from "../src/db/schema.js";
-import type { Category } from "../src/domain/box3.js";
+import type { Category, configSchema } from "../src/domain/box3.js";
 import type { CostCategory } from "../src/domain/costs.js";
-import type { configSchema } from "../src/domain/box3.js";
 import type { CostMethod, TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
+import type { ReturnSection } from "../src/domain/taxReturn.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
 import type * as Analytics from "../src/routes/analytics.js";
@@ -46,6 +46,7 @@ describe("the words the whole API shares", () => {
     expectTypeOf<Contract.Lang>().toEqualTypeOf<Language>();
     expectTypeOf<Contract.CostMethod>().toEqualTypeOf<CostMethod>();
     expectTypeOf<Contract.CostCategory>().toEqualTypeOf<CostCategory>();
+    expectTypeOf<Contract.ReturnSection>().toEqualTypeOf<ReturnSection>();
   });
 });
 

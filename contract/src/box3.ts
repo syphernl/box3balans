@@ -273,6 +273,116 @@ export interface PeildatumChecklist {
  */
 export type LeegwaardeTables = { fromYear: number; bands: { upToRentPct: number; valuePct: number }[] }[];
 
+/** The sections of box 3 in the income tax return, in its order. */
+export type ReturnSection =
+  "bank" | "investments" | "crypto" | "property" | "receivables" | "other" | "green" | "debts";
+
+/** One account in a section of the return. */
+export interface ReturnLine {
+  accountId: number;
+  name: string;
+  kind: string;
+  owner: AccountOwner;
+  ownerChildId: number | null;
+  foreign: boolean;
+  /** On 1 January, whole euros as the return asks: assets rounded down, debts up. */
+  valueEur: number;
+  /** The part that counts in your (and your fiscal partner's) return. */
+  countedEur: number;
+  countedPct: string;
+  note?: AttributionNote;
+  /** What it holds, for accounts with transactions (coins, funds). */
+  details: { name: string; symbol: string; valueEur: number }[];
+  /** During the year: interest or rent received; for a debt, the interest paid. */
+  incomeEur?: number;
+  /** Dividends during the year (gross) and the tax withheld on them. */
+  dividendEur?: number;
+  dividendTaxEur?: number;
+  /** Kept as values per year: tax withheld abroad on its interest, and the country that withheld it. */
+  interestTaxEur?: number;
+  interestTaxCountry?: string;
+}
+
+/** Tax withheld in one country, with the gross amount it was withheld on. */
+export interface TaxByCountry {
+  country: string;
+  grossEur: number;
+  taxEur: number;
+}
+
+/**
+ * A year's box 3 as the income tax return asks for it (GET /api/box3/:year/return), section by
+ * section, per account and owner, in whole euros; next to it the tax withheld.
+ */
+export interface TaxReturn {
+  year: number;
+  peildatum: string;
+  partner: boolean;
+  sections: { key: ReturnSection; lines: ReturnLine[]; totalEur: number }[];
+  /** Entered on the Box 3 page for the year, not in an account. */
+  extra: { bankEur: number; otherEur: number; debtsEur: number };
+  /** Dividend tax withheld during the year: Dutch (offset in full) and foreign, per country. */
+  dividendTax: { dutchEur: number; dutchGrossEur: number; foreign: TaxByCountry[] };
+  /** Tax withheld abroad on interest (accounts kept as values per year), per country. */
+  interestTax: TaxByCountry[];
+  /** From 2025 the actual return goes in the return itself; before, on a separate form. */
+  actualReturnIn: "return" | "form";
+  warnings: string[];
+}
+
+/** The assumptions of the planned actual-return system (proposed from 2029); not law yet. */
+export interface FutureParams {
+  /** On taxable income up to `topRateFromEur` per taxpayer, and on the part above it. */
+  ratePct: number;
+  topRatePct: number;
+  topRateFromEur: number;
+  /** Heffingsvrij resultaat, per taxpayer. */
+  allowanceEur: number;
+  /** Smaller losses don't carry over. */
+  lossThresholdEur: number;
+  /** Whether a loss can be set off against the year before. */
+  carryBackYears: 0 | 1;
+  /** Vastgoedbijtelling: a home not let all year counts at least this share of its WOZ value. */
+  propertyPct: number;
+}
+
+/** One year under the planned system. */
+export interface FutureRow {
+  year: number;
+  /** False for the running year: so far. */
+  complete: boolean;
+  /** The actual return less costs. */
+  resultEur: number;
+  allowanceEur: number;
+  /** Earlier losses set off this year. */
+  lossUsedEur: number;
+  /** This year's taxable income reduced by next year's loss. */
+  carriedBackEur: number;
+  taxableEur: number;
+  taxEur: number;
+  /** Losses still to carry forward after this year. */
+  lossBalanceEur: number;
+  /** Homes' gain since their first value, taxed when they're sold. */
+  propertyGainPendingEur: number;
+  /** Gain on financial instruments sold this year, inside resultEur; null when none were held. */
+  capitalGainEur: number | null;
+  /** Under the current system; null for a year without its calculation. */
+  deemedTaxEur: number | null;
+  /** New less current; negative when the new system is cheaper. */
+  differenceEur: number | null;
+}
+
+/**
+ * The planned system applied to your past years (GET /api/box3/future), newest first. The query
+ * string picks a preset and overrides its assumptions one by one.
+ */
+export interface FutureResponse {
+  /** The assumptions used. */
+  params: FutureParams;
+  rows: FutureRow[];
+  warnings: string[];
+}
+
 // What the requests carry. The server checks it with zod; a type test keeps the schema and the type
 // here equal (server/test/contract.test.ts).
 
