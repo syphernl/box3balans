@@ -4,6 +4,7 @@ import type { z } from "zod";
 import type * as schema from "../src/db/schema.js";
 import type { Category } from "../src/domain/box3.js";
 import type { CostCategory } from "../src/domain/costs.js";
+import type { configSchema } from "../src/domain/box3.js";
 import type { CostMethod, TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
@@ -115,5 +116,9 @@ describe("what the requests carry", () => {
 
   it("analysis", () => {
     expectTypeOf<z.input<typeof Analytics.appSettingsBody>>().toEqualTypeOf<Contract.AppSettingsBody>();
+  });
+
+  it("box 3", () => {
+    expectTypeOf<z.input<typeof configSchema>>().toEqualTypeOf<Contract.Box3ConfigBody>();
   });
 });

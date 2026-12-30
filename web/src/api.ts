@@ -106,6 +106,7 @@ export type {
   BankImportBody,
   BankYear,
   Box3Config,
+  Box3ConfigBody,
   Box3Overview,
   Box3PersonTax,
   Box3PersonTotals,

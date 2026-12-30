@@ -27,9 +27,9 @@ export interface Box3Rates {
 export interface Box3Config {
   mapping: {
     /** Cash by the kind of account it's on: at a bank or broker a bank balance, on an exchange not. */
-    cashByAccountKind: Record<string, Box3Category>;
+    cashByAccountKind: Record<AccountKind, Box3Category>;
     /** The other asset classes. */
-    classCategory: Record<string, Box3Category>;
+    classCategory: Record<Exclude<AssetClass, "cash">, Box3Category>;
     /** A whole account, by its id: a green fund account (exempt), a pension account (excluded). */
     accountOverrides: Record<string, Box3Category>;
     /** From a year on, another category for the whole account, by its id. */
