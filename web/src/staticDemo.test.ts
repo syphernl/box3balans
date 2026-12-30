@@ -33,6 +33,10 @@ describe("the online demo's answers", () => {
     expect(bitvavo.total).toBeGreaterThan(0);
     expect(bitvavo.total).toBeLessThan(all.total);
     expect(bitvavo.items.every((tx) => tx.accountId === 2)).toBe(true);
+    const localDay = (at: string) => new Date(at).toLocaleDateString("sv-SE");
+    const day = localDay(all.items[0]!.occurredAt);
+    const oneDay = await staticApi<TransactionList>("GET", `/api/transactions?from=${day}&to=${day}&limit=1000`);
+    expect(oneDay.items).toEqual(all.items.filter((tx) => localDay(tx.occurredAt) === day));
     const page = await staticApi<TransactionList>("GET", "/api/transactions?limit=2&offset=1");
     expect(page.items).toEqual(all.items.slice(1, 3));
     expect(page.total).toBe(all.total);
