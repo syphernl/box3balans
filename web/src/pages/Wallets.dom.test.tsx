@@ -1,7 +1,19 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChainInfo, WalletAddress, WalletSyncResult } from "../api";
+import type {
+  ChainInfo,
+  Ok,
+  SyncStarted,
+  WalletAddress,
+  WalletAddressAdded,
+  WalletAddressCreateBody,
+  WalletAddressRemoved,
+  WalletAddressUpdateBody,
+  WalletSyncBody,
+  WalletSyncResult,
+} from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { WalletsPage } from "./Wallets";
 
@@ -68,8 +80,13 @@ const wallet = (patch: Partial<WalletAddress> = {}): WalletAddress => ({
 
 const show = (wallets: WalletAddress[] | (() => WalletAddress[]), routes: Record<string, unknown> = {}) =>
   showPage("/wallets", "wallets", <WalletsPage />, {
-    "GET /api/wallets/chains": CHAINS,
-    "GET /api/wallets": wallets,
+    "GET /api/wallets/chains": reply<ChainInfo[]>(CHAINS),
+    "GET /api/wallets": reply<WalletAddress[]>(wallets),
+    "POST /api/wallets/sync": reply<SyncStarted, WalletSyncBody>({ started: true }),
+    "PUT /api/wallets/1": reply<Ok, WalletAddressUpdateBody>({ ok: true }),
+    // The last address of its wallet on the chain, and one of two.
+    "DELETE /api/wallets/1": reply<WalletAddressRemoved>({ ok: true, removedTransactions: 12, resyncNeeded: false }),
+    "DELETE /api/wallets/2": reply<WalletAddressRemoved>({ ok: true, removedTransactions: 0, resyncNeeded: true }),
     ...routes,
   });
 
@@ -136,11 +153,11 @@ describe("Wallets page", () => {
     let added: WalletAddress[] = [];
     let nextId = 10;
     const api = show(() => added, {
-      "POST /api/wallets": (body: unknown) => {
-        const b = body as { chain: string; accountId?: number };
-        added = [...added, wallet({ id: nextId++, accountId: 30, accountName: "Ethereum-wallet", chain: b.chain })];
-        return { accountId: 30 };
-      },
+      "POST /api/wallets": reply<WalletAddressAdded, WalletAddressCreateBody>((b) => {
+        const id = nextId++;
+        added = [...added, wallet({ id, accountId: 30, accountName: "Ethereum-wallet", chain: b.chain })];
+        return { id, accountId: 30, address: b.address, started: true };
+      }),
     });
     expect(await screen.findByText("Nog geen wallets")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "+ Adres toevoegen" }));

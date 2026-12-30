@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Integration, IntegrationAdded, IntegrationCreateBody, SyncResult } from "../api";
+import type {
+  Integration,
+  IntegrationAdded,
+  IntegrationCreateBody,
+  SyncResult,
+  WalletAddress,
+  WalletAddressAdded,
+  WalletAddressCreateBody,
+} from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ConnectionsPage } from "./Connections";
@@ -34,7 +42,7 @@ const result = (inserted: number): SyncResult => ({
 describe("Wallets page", () => {
   it("adds an address in a new wallet account and shows what the first import brought in", async () => {
     let added = false;
-    const wallet = {
+    const wallet: WalletAddress = {
       id: 1,
       accountId: 20,
       accountName: "Koude opslag",
@@ -46,15 +54,15 @@ describe("Wallets page", () => {
       enabled: true,
       lastSyncAt: "2026-10-27T10:00:00.000Z",
       lastStatus: "ok",
-      lastResult: { ...result(3), skippedTokens: [], partial: false },
+      lastResult: { ...result(3), skippedTokens: [], pendingTokens: 0, partial: false },
       running: false,
     };
     const api = showPage("/wallets", "wallets", <WalletsPage />, {
-      "GET /api/wallets": () => (added ? [wallet] : []),
-      "POST /api/wallets": () => {
+      "GET /api/wallets": reply<WalletAddress[]>(() => (added ? [wallet] : [])),
+      "POST /api/wallets": reply<WalletAddressAdded, WalletAddressCreateBody>((b) => {
         added = true;
-        return { accountId: 20 };
-      },
+        return { id: 1, accountId: 20, address: b.address, started: true };
+      }),
     });
     fireEvent.click(await screen.findByRole("button", { name: /Adres toevoegen/ }));
     const dialog = await screen.findByRole("dialog");
