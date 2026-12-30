@@ -244,6 +244,8 @@ export function DateInput({
   onChange,
   max,
   required,
+  placeholder,
+  "aria-label": label,
   ...described
 }: {
   id?: string;
@@ -251,6 +253,8 @@ export function DateInput({
   onChange: (iso: string) => void;
   max?: string;
   required?: boolean;
+  placeholder?: string;
+  "aria-label"?: string;
 } & Described) {
   const [text, setText] = useState(() => dateInputText(value));
   const [seen, setSeen] = useState(value);
@@ -283,7 +287,8 @@ export function DateInput({
           value={text}
           onChange={(e) => applyTyped(e.target.value)}
           onBlur={() => parsed && setText(dateInputText(parsed))}
-          placeholder={t("dd-mm-yyyy")}
+          placeholder={placeholder ?? t("dd-mm-yyyy")}
+          aria-label={label}
           inputMode="numeric"
           autoComplete="off"
           required={required}

@@ -86,4 +86,16 @@ describe("Transactions page", () => {
       ),
     );
   });
+
+  it("asks for the period you type, day first, and for everything again once it's empty", async () => {
+    const api = showPage("/transactions", "transactions", <TransactionsPage />);
+    const last = () => api.requests.filter((r) => r.url.startsWith("/api/transactions?")).at(-1)!.url;
+    fireEvent.change(await screen.findByLabelText("Vanaf"), { target: { value: "1-2-2025" } });
+    fireEvent.change(screen.getByLabelText("Tot en met"), { target: { value: "31-12-2025" } });
+    await waitFor(() => expect(last()).toMatch(/from=2025-02-01&to=2025-12-31/));
+    fireEvent.change(screen.getByLabelText("Tot en met"), { target: { value: "1-1-2025" } });
+    expect(await screen.findByText(/Kan niet na/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Vanaf"), { target: { value: "" } });
+    await waitFor(() => expect(last()).not.toContain("from="));
+  });
 });
