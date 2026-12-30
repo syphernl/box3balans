@@ -48,6 +48,8 @@ export interface StatementTemplate {
   fields: { field: YearField; label: RegExp; column?: number; nextYear?: boolean }[];
   /** For a bank that marks a debit with a letter instead of a minus: a line with a negative amount. */
   debit?: RegExp;
+  /** A header line of an account that isn't in euros: its values are offered, but not ticked. */
+  foreign?: RegExp;
   /** A statement read by code of its own instead of `fields` (one that lists every transaction). */
   read?: (pages: StatementPage[]) => { year: number | null; found: FoundValue[] } | null;
 }
@@ -84,6 +86,7 @@ export const TEMPLATES: StatementTemplate[] = [
     year: /Financieel Jaaroverzicht (\d{4})\b/,
     group: /^NL\d{2} ?RABO(?: ?\d{4}){2} ?\d{2}\s+[A-Z]{3}\s/,
     debit: /\d\s+D$/,
+    foreign: /^NL\d{2} ?RABO(?: ?\d{4}){2} ?\d{2}\s+(?!EUR\s)[A-Z]{3}\s/,
     fields: [
       { field: "valueEur", label: /^Saldo 01-01-\d{4}/ },
       { field: "valueEur", label: /^Saldo 31-12-\d{4}/, nextYear: true },
@@ -261,7 +264,7 @@ function fill(t: StatementTemplate, pages: StatementPage[], year: number): Found
           amount: negative ? `-${v.value}` : v.value,
           page: hit.page,
           line: hit.line,
-          sure: true,
+          sure: !(part.group && t.foreign?.test(part.group)),
           group: part.group,
         });
     }

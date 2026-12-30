@@ -256,6 +256,13 @@ describe("year statements", () => {
     expect(first("0,00   D")).toBe("0.00");
   });
 
+  it("doesn't tick the values of a Rabobank account in another currency", () => {
+    const usd = rabobank().map((p) => ({ ...p, text: p.text.replace("EUR Rabo Spaar", "USD Rabo Spaar") }));
+    const { found } = readYearStatement(usd);
+    expect(found.filter((f) => !f.sure).map((f) => f.amount)).toEqual(["10000.00", "9500.00", "150.25"]);
+    expect(found.filter((f) => f.sure)).toHaveLength(5);
+  });
+
   it("doesn't take another bank's statement that mentions Rabobank for one of Rabobank", () => {
     const r = readYearStatement([
       page("Financieel Jaaroverzicht 2025\nTegenrekening: NL00 RABO 0000 0000 01\nBeginwaarde   € 900,00"),
