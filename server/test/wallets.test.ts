@@ -420,6 +420,15 @@ describe("wallet tracking (Bitcoin)", () => {
     });
     expect(dupe.statusCode).toBe(409);
   });
+
+  it("a change with nothing to change leaves the address as it is", async () => {
+    t = await createTestApp(btcRoutes);
+    const { id } = json(await t.api("POST", "/api/wallets", { chain: "bitcoin", address: A, sync: false }));
+    const res = await t.api("PUT", `/api/wallets/${id}`, {});
+    expect(res.statusCode).toBe(200);
+    expect(json(res)).toEqual({ ok: true });
+    expect(json<any[]>(await t.api("GET", "/api/wallets"))[0]).toMatchObject({ address: A, enabled: true });
+  });
 });
 
 const W = "0x1111111111111111111111111111111111111111";

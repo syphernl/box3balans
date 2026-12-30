@@ -55,6 +55,7 @@ export async function walletRoutes(app: FastifyInstance) {
     return rows.map(({ w, accountName }) => ({
       ...w,
       cursor: undefined,
+      lastSyncAt: w.lastSyncAt?.toISOString() ?? null,
       accountName,
       running: wallets.isRunning(w.accountId, w.chain),
     }));
@@ -121,7 +122,13 @@ export async function walletRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(req.params);
     const body = updateBody.parse(req.body);
     const before = found(await db.select().from(walletAddresses).where(eq(walletAddresses.id, id)), tr("Address"));
-    const [row] = await db.update(walletAddresses).set(body).where(eq(walletAddresses.id, id)).returning();
+    // Nothing to change: drizzle refuses an update without values.
+    if (!Object.values(body).some((v) => v !== undefined)) return { ok: true };
+    // Again on the update: one removed since the lookup answers 404, before the audit.
+    const row = found(
+      await db.update(walletAddresses).set(body).where(eq(walletAddresses.id, id)).returning(),
+      tr("Address"),
+    );
     await audit(db, "wallet_address", id, "update", { ...before, cursor: undefined }, { ...row, cursor: undefined });
     return { ok: true };
   });
