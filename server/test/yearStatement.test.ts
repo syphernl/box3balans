@@ -199,6 +199,70 @@ describe("year statements", () => {
     ]);
   });
 
+  // Made up, in the layout of Rabobank's Financieel Jaaroverzicht (as pdf.js gives it).
+  const rabobank = (current = "1.234,56   C") => [
+    page(
+      [
+        "A. Person   Contact   rabobank.nl/contact",
+        "Onderwerp   Financieel Jaaroverzicht 2025",
+        "Datum   05-01-2026",
+        "Pagina 1/2   05-01-2026 12:00 | Coöperatieve Rabobank U.A., statutair gevestigd te Amsterdam",
+      ].join("\n"),
+    ),
+    page(
+      [
+        "Onderwerp   Financieel Jaaroverzicht 2025",
+        "Betalen",
+        "NL00 RABO 0000 0000 01 EUR Rabo BasisRekening",
+        `Saldo 01-01-2025   ${current}`,
+        "Saldo 31-12-2025   2.345,67   C",
+        "Door u ontvangen rente in 2025   0,00",
+        "Door u betaalde rente in 2025   7,89",
+        "Creditcards",
+        "NL00 RABO 0000 0000 01 EUR Rabobank creditcard(s)",
+        "Rabo BasisCard ****.****.****.0000",
+        "Saldo 01-01-2025   0,00",
+        "Saldo 31-12-2025   0,00",
+        "Sparen",
+        "NL00 RABO 0000 0000 02 EUR Rabo SpaarRekening",
+        "Saldo 01-01-2025   10.000,00   C",
+        "Saldo 31-12-2025   9.500,00   C",
+        "Door u ontvangen rente in 2025   150,25",
+        "U heeft de rente ontvangen in 2025",
+      ].join("\n"),
+      2,
+    ),
+  ];
+
+  it("recognises Rabobank's financieel jaaroverzicht: per account the balances and the interest received", () => {
+    const r = readYearStatement(rabobank());
+    expect(r).toMatchObject({ template: "Rabobank, financieel jaaroverzicht", year: 2025 });
+    expect(r.found.map((f) => [f.group?.split(" EUR ")[1], f.year, f.field, f.amount, f.sure])).toEqual([
+      ["Rabo BasisRekening", 2025, "valueEur", "1234.56", true],
+      ["Rabo BasisRekening", 2026, "valueEur", "2345.67", true],
+      // Not the interest paid.
+      ["Rabo BasisRekening", 2025, "incomeEur", "0.00", true],
+      ["Rabobank creditcard(s)", 2025, "valueEur", "0.00", true],
+      ["Rabobank creditcard(s)", 2026, "valueEur", "0.00", true],
+      ["Rabo SpaarRekening", 2025, "valueEur", "10000.00", true],
+      ["Rabo SpaarRekening", 2026, "valueEur", "9500.00", true],
+      ["Rabo SpaarRekening", 2025, "incomeEur", "150.25", true],
+    ]);
+  });
+
+  it("reads a Rabobank balance marked D as negative, and zero without a sign", () => {
+    const first = (current: string) => readYearStatement(rabobank(current)).found[0]!.amount;
+    expect(first("250,00   D")).toBe("-250.00");
+    expect(first("0,00   D")).toBe("0.00");
+  });
+
+  it("doesn't take another bank's statement that mentions Rabobank for one of Rabobank", () => {
+    const r = readYearStatement([
+      page("Financieel Jaaroverzicht 2025\nTegenrekening: NL00 RABO 0000 0000 01\nBeginwaarde   € 900,00"),
+    ]);
+    expect(r.template).toBeNull();
+  });
+
   it("doesn't take a counter-account for a new account", () => {
     const r = readYearStatement([
       page(

@@ -66,6 +66,8 @@ Bij elke rekening met waarden per jaar, behalve een woning, leest _Jaaroverzicht
 
 Het **jaaroverzicht van ING** wordt herkend: kies de rekening uit het overzicht (betaal-, spaar- of creditcardrekening) en de saldi op 1 januari en 31 december en de rente staan meteen aangevinkt. Bij een schuld, zoals een creditcard, komt het saldo erin als wat je verschuldigd bent. Controleer bij een betaalrekening het saldo: bij een gebruiker week het jaaroverzicht van ING daar af van de eigen afschriften en de export van ING (de spaarrekening klopte). De bankexport geeft het saldo zoals het op je afschriften staat.
 
+Het **Financieel Jaaroverzicht van Rabobank** wordt ook herkend, op dezelfde manier: per betaal-, spaar- of creditcardrekening de saldi op 1 januari en 31 december en de ontvangen rente. Betaalde rente (bij rood staan) komt er niet in.
+
 Het **rekeningoverzicht van Goldrepublic** over een heel jaar wordt ook herkend: het totaal op 1 januari en op 31 december, de stortingen, de opnames en de kosten (opslag, transactie- en handlingskosten) staan meteen aangevinkt. Wil je de aankopen en verkopen zelf, lees dezelfde pdf dan in bij [CSV-import](#csv-import).
 
 Box3balans zoekt bedragen naast een peildatum ("1 januari 2025", "31-12-2024") en naast woorden als _beginwaarde_, _eindwaarde_, _dividend_, _rente_, _inleg_, _onttrekkingen_ en _kosten_. Een bedrag op 31 december is de waarde op 1 januari van het jaar erna. Per bedrag kies je of het klopt en in welke kolom het hoort. Een pdf zonder tekst (een scan) of met een wachtwoord kan niet gelezen worden.

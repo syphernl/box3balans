@@ -46,6 +46,8 @@ export interface StatementTemplate {
    * value at the end of the year, so the value on 1 January of the next.
    */
   fields: { field: YearField; label: RegExp; column?: number; nextYear?: boolean }[];
+  /** For a bank that marks a debit with a letter instead of a minus: a line with a negative amount. */
+  debit?: RegExp;
   /** A statement read by code of its own instead of `fields` (one that lists every transaction). */
   read?: (pages: StatementPage[]) => { year: number | null; found: FoundValue[] } | null;
 }
@@ -68,6 +70,24 @@ export const TEMPLATES: StatementTemplate[] = [
       { field: "valueEur", label: /^Saldo op 01-01-\d{4}/ },
       { field: "valueEur", label: /^Saldo op 31-12-\d{4}/, nextYear: true },
       { field: "incomeEur", label: /^Rente, (ontvangen|betaald) in \d{4}/ },
+    ],
+  },
+  {
+    // Rabobank's Financieel Jaaroverzicht: per account "NL.. RABO … EUR Rabo SpaarRekening", then
+    // "Saldo 01-01-2025", "Saldo 31-12-2025" and "Door u ontvangen rente in 2025". A balance ends in
+    // C (credit); D (debit), as in MT940, is assumed: the sample had none. The interest paid on a current
+    // account has a line of its own, which isn't income and is left out. Written from a shared layout
+    // (made-up numbers) of a statement over 2025.
+    id: "rabobank-jaaroverzicht",
+    label: "Rabobank, financieel jaaroverzicht",
+    detect: [/\bRabobank\b/i, /Financieel Jaaroverzicht \d{4}\b/, /^\s*NL\d{2} ?RABO\b/m],
+    year: /Financieel Jaaroverzicht (\d{4})\b/,
+    group: /^NL\d{2} ?RABO(?: ?\d{4}){2} ?\d{2}\s+[A-Z]{3}\s/,
+    debit: /\d\s+D$/,
+    fields: [
+      { field: "valueEur", label: /^Saldo 01-01-\d{4}/ },
+      { field: "valueEur", label: /^Saldo 31-12-\d{4}/, nextYear: true },
+      { field: "incomeEur", label: /^Door u ontvangen rente in \d{4}/ },
     ],
   },
   {
@@ -233,11 +253,12 @@ function fill(t: StatementTemplate, pages: StatementPage[], year: number): Found
       if (!hit) continue;
       const m = f.label.exec(hit.line)!;
       const v = amounts(hit.line).filter((a) => a.index >= m.index + m[0].length)[f.column ?? 0];
+      const negative = v && t.debit?.test(hit.line) && !v.value.startsWith("-") && Number(v.value) !== 0;
       if (v)
         found.push({
           year: f.nextYear ? year + 1 : year,
           field: f.field,
-          amount: v.value,
+          amount: negative ? `-${v.value}` : v.value,
           page: hit.page,
           line: hit.line,
           sure: true,
