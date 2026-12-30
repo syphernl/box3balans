@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TaxReturn } from "../api";
+import { reply } from "../test/api";
 import demo from "../test/demo.fixture.json";
 import { showPage } from "../test/pages";
 import { TaxReturnPage } from "./TaxReturn";
@@ -11,9 +13,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The demo's 2025 answer, with a deposit at a Portuguese bank: 500 interest, 50 withheld there.
-const answer = demo["/api/box3/2025/return"];
-const abroad = {
+// The demo's 2025 answer, with a deposit at a Portuguese bank: 500 interest, 50 withheld there. The
+// recorded answer isn't checked; the one made from it is.
+const answer = demo["/api/box3/2025/return"] as TaxReturn;
+const abroad = reply<TaxReturn>({
   ...answer,
   sections: answer.sections.map((s) =>
     s.key === "bank"
@@ -35,7 +38,7 @@ const abroad = {
       : s,
   ),
   interestTax: [{ country: "PT", grossEur: 500, taxEur: 50 }],
-};
+});
 
 describe("For the tax return", () => {
   it("shows the tax withheld abroad on interest, on the account and per country", async () => {
