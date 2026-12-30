@@ -13,7 +13,7 @@ export interface Box3Rates {
   debtPct: string;
   /** Heffingsvrij vermogen. */
   allowanceEur: string;
-  /** Debts below it don't count. */
+  /** The first part of the debts that doesn't count. */
   debtThresholdEur: string;
   taxRatePct: string;
   /** Green investments: exempt up to this, with a tax credit (heffingskorting) on the exempt part. */
@@ -26,7 +26,10 @@ export interface Box3Rates {
 /** What counts where in box 3, your own rates, and what the app doesn't track, per year. */
 export interface Box3Config {
   mapping: {
-    /** Cash by the kind of account it's on: at a bank or broker a bank balance, on an exchange not. */
+    /**
+     * Cash by the kind of account it's on; by default at a bank or broker a bank balance, on an
+     * exchange not.
+     */
     cashByAccountKind: Record<AccountKind, Box3Category>;
     /** The other asset classes. */
     classCategory: Record<Exclude<AssetClass, "cash">, Box3Category>;
@@ -57,7 +60,10 @@ export interface Box3Config {
 
 /** Box 3's years and settings (GET /api/box3). */
 export interface Box3Overview {
-  /** The tax years with something to report, from the year after the first activity. */
+  /**
+   * The tax years with something to report, newest first: from the year after the first transaction
+   * or metal purchase, or from the first value per year (a value on its 1 January).
+   */
   years: number[];
   config: Box3Config;
   /** The built-in rates, by year. */
@@ -68,8 +74,8 @@ export interface Box3Overview {
 }
 
 /**
- * Why an account counts other than all for you: a partner who isn't a fiscal partner, the partner's
- * share of a joint account, a child of age, a child's half that counts for the other parent, a child
+ * Why an account counts other than all for you: a partner who isn't a fiscal partner, the share of a
+ * joint account that's a partner's who isn't your fiscal partner, a child of age, a child's half that counts for the other parent, a child
  * no longer in the household (then yours).
  */
 export type AttributionNote =
@@ -116,6 +122,7 @@ export interface Box3PersonTotals {
 export interface Box3PersonTax {
   taxableBaseEur: string;
   benefitEur: string;
+  /** After that person's share of the green credit, not below 0. */
   taxEur: string;
 }
 
@@ -199,7 +206,7 @@ export interface Box3Year {
     bankEur: string;
     otherEur: string;
     debtsEur: string;
-    /** Debts above the threshold. */
+    /** The part of the debts above the threshold. */
     deductibleDebtsEur: string;
     deemedReturnEur: string;
     /** Rendementsgrondslag: assets less deductible debts. */
