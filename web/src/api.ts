@@ -5,7 +5,6 @@ import type {
   Box3Category,
   Custody,
   MetalName,
-  Mismatch,
   ProviderId,
   TxType,
   YearField,
@@ -102,6 +101,7 @@ export type {
   BankImport,
   BankImportBody,
   BankYear,
+  ChainInfo,
   FxRate,
   Holding,
   Integration,
@@ -154,6 +154,10 @@ export type {
   TwoFactorSetup,
   TwoFactorStatus,
   User,
+  WalletAddress,
+  WalletAddressAdded,
+  WalletAddressRemoved,
+  WalletSyncResult,
   YearStatement,
   YearStatementBody,
   YearStatementContributionBody,
@@ -175,55 +179,6 @@ export interface PeildatumChecklist {
   passed: boolean;
   open: number;
   items: ChecklistItem[];
-}
-
-export interface ChainInfo {
-  id: string;
-  label: string;
-  nativeSymbol: string;
-  addressHint: string;
-  supportsXpub: boolean;
-  scriptTypes: string[];
-  evm: boolean;
-  // Set when the chain needs setting up first (e.g. an API key).
-  unavailable: string | null;
-}
-
-export interface WalletSyncResult {
-  at: string;
-  status: "ok" | "warning" | "error";
-  durationMs: number;
-  fetched: number;
-  inserted: number;
-  duplicates: number;
-  ignored: number;
-  transfersMatched: number;
-  /** Rewards and deposits booked at €0 earlier that now have a value. */
-  revalued?: number;
-  newAssets: string[];
-  mismatches: Mismatch[];
-  skippedTokens: { symbol: string; contract: string }[];
-  pendingTokens: number;
-  partial: boolean;
-  info?: string;
-  warnings: string[];
-  error?: string;
-}
-
-export interface WalletAddress {
-  id: number;
-  accountId: number;
-  accountName: string;
-  chain: string;
-  address: string;
-  label: string | null;
-  scriptType: string | null;
-  includeUnlisted: boolean;
-  enabled: boolean;
-  lastSyncAt: string | null;
-  lastStatus: "ok" | "warning" | "error" | null;
-  lastResult: WalletSyncResult | null;
-  running: boolean;
 }
 
 export interface HistoryPoint {

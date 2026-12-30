@@ -1,6 +1,17 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, get, pollUntil, post, put, type ChainInfo, type WalletAddress, type WalletSyncResult } from "../api";
+import {
+  del,
+  get,
+  pollUntil,
+  post,
+  put,
+  type ChainInfo,
+  type SyncStarted,
+  type WalletAddress,
+  type WalletAddressAdded,
+  type WalletSyncResult,
+} from "../api";
 import { Mismatches } from "../components/Mismatches";
 import { SyncCounts } from "../components/SyncCounts";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Spinner } from "../components/ui";
@@ -119,7 +130,7 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
     setError(undefined);
     try {
       // Starts in the background; the page polls while `running` is set.
-      await post("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      await post<SyncStarted>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -147,7 +158,7 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
       return;
     try {
       await del(`/api/wallets/${w.id}?deleteTransactions=${purge}`);
-      if (!last) await post("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      if (!last) await post<SyncStarted>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -283,7 +294,7 @@ function AddModal({ chains, onClose }: { chains: ChainInfo[]; onClose: () => voi
     try {
       for (const c of targets) {
         setBusy(t("Adding {chain}…", { chain: label_(c) }));
-        const res = await post<{ accountId: number }>("/api/wallets", {
+        const res = await post<WalletAddressAdded>("/api/wallets", {
           chain: c,
           address,
           label: label || null,
