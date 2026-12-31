@@ -24,3 +24,4 @@ export type * from "./backups.js";
 export type * from "./updates.js";
 export type * from "./network.js";
 export type * from "./attention.js";
+export type * from "./dividends.js";

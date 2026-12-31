@@ -1,39 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { get } from "../api";
+import { get, type Forecast, type WithholdingRow } from "../api";
 import { downloadCsv } from "../csv";
 import { Button, Card, Empty, Select, Spinner } from "../components/ui";
 import { countryName, date, eur, getLocale, pct } from "../format";
 import { dateLocale, t } from "../i18n";
-
-interface Forecast {
-  months: { month: string; grossEur: number; netEur: number }[];
-  byAsset: {
-    assetId: number;
-    symbol: string;
-    name: string;
-    payments: number;
-    nextExDate: string | null;
-    grossEur: number;
-    netEur: number;
-    taxPct: number | null;
-    taxSource: "yours" | "default" | "unknown";
-  }[];
-  totalGrossEur: number;
-  totalNetEur: number;
-  noDividends: string[];
-  failed: string[];
-}
-
-interface WithholdingRow {
-  year: number;
-  country: string;
-  payments: number;
-  grossEur: number;
-  taxEur: number;
-  ratePct: number | null;
-}
 
 const monthLabel = (m: string) =>
   new Intl.DateTimeFormat(dateLocale(), { month: "short" }).format(new Date(`${m}-01T00:00:00`));
