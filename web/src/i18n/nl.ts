@@ -236,6 +236,7 @@ export const NL: Record<string, string> = {
   "Money out": "Geld uit",
   Transaction: "Transactie",
   "Metal item": "Edelmetaalstuk",
+  "Photo of a metal item": "Foto van een edelmetaalstuk",
   "CSV import": "CSV-import",
   Connection: "Koppeling",
   "Wallet address": "Walletadres",

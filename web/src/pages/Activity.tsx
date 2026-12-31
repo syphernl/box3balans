@@ -13,6 +13,7 @@ export type Entity =
   | "account_years"
   | "person"
   | "metal_item"
+  | "metal_photo"
   | "import"
   | "integration"
   | "wallet_address";
@@ -43,6 +44,7 @@ const ENTITY_LABEL: Record<Entity, string> = {
   account_years: t("Values per year"),
   person: t("Household"),
   metal_item: t("Metal item"),
+  metal_photo: t("Photo of a metal item"),
   import: t("CSV import"),
   integration: t("Connection"),
   wallet_address: t("Wallet address"),

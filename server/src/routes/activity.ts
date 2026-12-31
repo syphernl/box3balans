@@ -4,29 +4,18 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
 import { accounts, assets, auditLog, imports, metalItems, syncIgnored, transactions } from "../db/schema.js";
-import { audit } from "../lib/audit.js";
+import { AUDITED, type AuditEntity, audit } from "../lib/audit.js";
 import { found, HttpError } from "../lib/errors.js";
 import { idParam } from "../lib/validation.js";
 import { msg, tr } from "../i18n/index.js";
 
 type Snapshot = Record<string, unknown>;
 
-const ENTITIES = [
-  "transaction",
-  "asset",
-  "account",
-  "account_years",
-  "person",
-  "metal_item",
-  "import",
-  "integration",
-  "wallet_address",
-] as const;
 // Entities whose deletion can be undone from the history.
 const RESTORABLE: Record<string, PgTable> = { transaction: transactions, metal_item: metalItems };
 
 const listQuery = z.object({
-  entity: z.enum(ENTITIES).optional(),
+  entity: z.enum(AUDITED).optional(),
   entityId: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
@@ -220,8 +209,9 @@ export async function activityRoutes(app: FastifyInstance) {
         const parts = r.entity === "transaction" && subject ? transactionParts(subject, names) : null;
         return {
           id: r.id,
-          at: r.at,
-          entity: r.entity,
+          at: r.at.toISOString(),
+          // Only audit() writes the log, with one of these.
+          entity: r.entity as AuditEntity,
           entityId: r.entityId,
           action: r.action,
           ...(parts ? { title: partsTitle(parts), parts } : { title: title(r.entity, subject, names, r.entityId) }),
@@ -315,7 +305,7 @@ export async function activityRoutes(app: FastifyInstance) {
       return out;
     });
     for (const r of restored)
-      await audit(db, entry.entity, Number(r.id), "create", null, { ...r, restoredFrom: entry.id });
+      await audit(db, entry.entity as AuditEntity, Number(r.id), "create", null, { ...r, restoredFrom: entry.id });
     backfill.request();
     return { ok: true, restored: restored.length };
   });

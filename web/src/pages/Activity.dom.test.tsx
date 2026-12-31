@@ -96,6 +96,18 @@ describe("History", () => {
     expect(await screen.findByText("Storting 10.000 EUR · DEGIRO")).toBeTruthy();
   });
 
+  it("names a photo of a metal item as such, not by the server's word for it", async () => {
+    showPage("/activity", "activity", <ActivityPage />, {
+      "GET /api/activity": {
+        total: 1,
+        items: [entry(6, { entity: "metal_photo", action: "create", title: "Foto van Krugerrand" })],
+      },
+    });
+    const item = within(await waitFor(() => itemOf("Foto van Krugerrand")));
+    expect(item.getByText("Foto van een edelmetaalstuk")).toBeTruthy();
+    expect(item.queryByText("metal_photo")).toBeNull();
+  });
+
   it("restores a deleted transaction", async () => {
     const api = showPage("/activity", "activity", <ActivityPage />, {
       "GET /api/activity": { total: 1, items: [entry(5, { action: "delete", title: "ASML 3", restorable: true })] },
