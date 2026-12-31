@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { get, type Box3Year, type FutureResponse } from "../api";
+import { get, type ActualReturn, type Box3Year, type FutureResponse } from "../api";
 import { Alert, Badge, Card, Field, Input, Select, Spinner, cx } from "../components/ui";
 import { date, eur, parseNumberInput } from "../format";
 import { getLang, t, tj, tn } from "../i18n";
 
-type Kind = "bank" | "investments" | "crypto" | "metals" | "cash" | "other";
+/** The parts of the actual return, as the Opgaaf werkelijk rendement groups them. */
+type Kind = keyof ActualReturn["parts"];
 const KINDS: Kind[] = ["bank", "investments", "crypto", "metals", "cash", "other"];
 
 const kindLabel = (k: Kind) =>

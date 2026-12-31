@@ -15,6 +15,7 @@ import {
   type TransactionUpdateBody,
   type TransferCreateBody,
   type TransferLegUpdateBody,
+  type TransferUnlinked,
   type TxType,
 } from "../api";
 import {
@@ -443,7 +444,7 @@ export function TxModal({
     )
       return;
     try {
-      await post(`/api/transactions/${tx!.id}/unlink`);
+      await post<TransferUnlinked>(`/api/transactions/${tx!.id}/unlink`);
       await invalidate();
       onClose();
     } catch (err) {

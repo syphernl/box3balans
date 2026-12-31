@@ -78,7 +78,7 @@ export function SettingsPage() {
 
   const logout = async () => {
     // Signed out on the server or not (the session may already be gone): this screen signs out.
-    await post("/api/auth/logout").catch(() => undefined);
+    await post<Ok>("/api/auth/logout").catch(() => undefined);
     switchSession(qc, null);
   };
 
