@@ -8,6 +8,7 @@ import type { CostMethod, TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
 import type { ReturnSection } from "../src/domain/taxReturn.js";
+import type { AuditEntity } from "../src/lib/audit.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
 import type * as Analytics from "../src/routes/analytics.js";
@@ -52,6 +53,7 @@ describe("the words the whole API shares", () => {
     expectTypeOf<Contract.CostMethod>().toEqualTypeOf<CostMethod>();
     expectTypeOf<Contract.CostCategory>().toEqualTypeOf<CostCategory>();
     expectTypeOf<Contract.ReturnSection>().toEqualTypeOf<ReturnSection>();
+    expectTypeOf<Contract.ActivityEntity>().toEqualTypeOf<AuditEntity>();
   });
 });
 

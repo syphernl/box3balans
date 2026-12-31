@@ -15,12 +15,13 @@ export const AUDITED = [
   "wallet_address",
 ] as const;
 export type AuditEntity = (typeof AUDITED)[number];
+export type AuditAction = "create" | "update" | "delete";
 
 export async function audit(
   db: DB,
   entity: AuditEntity,
   entityId: number,
-  action: "create" | "update" | "delete",
+  action: AuditAction,
   before: unknown,
   after: unknown,
 ) {

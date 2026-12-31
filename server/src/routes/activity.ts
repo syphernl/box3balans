@@ -1,11 +1,13 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { and, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
 import { accounts, assets, auditLog, imports, metalItems, syncIgnored, transactions } from "../db/schema.js";
-import { AUDITED, type AuditEntity, audit } from "../lib/audit.js";
+import { AUDITED, type AuditAction, type AuditEntity, audit } from "../lib/audit.js";
 import { found, HttpError } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { idParam } from "../lib/validation.js";
 import { msg, tr } from "../i18n/index.js";
 
@@ -199,7 +201,7 @@ export async function activityRoutes(app: FastifyInstance) {
       gone.set(entity, new Set(ids.filter((id) => !have.has(id))));
     }
 
-    return {
+    return sends<Contract.ActivityEntries>()({
       total: count?.n ?? 0,
       items: rows.map((r) => {
         const before = r.before as Snapshot | null;
@@ -213,14 +215,14 @@ export async function activityRoutes(app: FastifyInstance) {
           // Only audit() writes the log, with one of these.
           entity: r.entity as AuditEntity,
           entityId: r.entityId,
-          action: r.action,
+          action: r.action as AuditAction,
           ...(parts ? { title: partsTitle(parts), parts } : { title: title(r.entity, subject, names, r.entityId) }),
           via: (after?.via as string | undefined) ?? (after?.restoredFrom ? "restore" : undefined),
           changes: r.action === "update" ? changes(r.entity, before, after, names) : null,
           restorable: r.action === "delete" && (gone.get(r.entity)?.has(r.entityId) ?? false),
         };
       }),
-    };
+    });
   });
 
   // Undo a deletion: puts the row back with its old id. Both legs of a transfer come back together.
@@ -307,6 +309,6 @@ export async function activityRoutes(app: FastifyInstance) {
     for (const r of restored)
       await audit(db, entry.entity as AuditEntity, Number(r.id), "create", null, { ...r, restoredFrom: entry.id });
     backfill.request();
-    return { ok: true, restored: restored.length };
+    return sends<Contract.ActivityRestored>()({ ok: true, restored: restored.length });
   });
 }
