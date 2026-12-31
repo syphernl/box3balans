@@ -21,3 +21,4 @@ export type * from "./analytics.js";
 export type * from "./box3.js";
 export type * from "./returns.js";
 export type * from "./backups.js";
+export type * from "./updates.js";

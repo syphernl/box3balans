@@ -23,6 +23,9 @@ import {
   type TwoFactorEnableBody,
   type TwoFactorSetup,
   type TwoFactorStatus,
+  type UpdateCheckBody,
+  type UpdateStatus,
+  type VersionInfo,
 } from "../api";
 import { downloadFile } from "../download";
 import { RefreshButton } from "../components/RefreshButton";
@@ -198,7 +201,7 @@ export function SettingsPage() {
 function AboutCard() {
   const version = useQuery({
     queryKey: ["version"],
-    queryFn: () => get<{ version: string; source: string }>("/api/version"),
+    queryFn: () => get<VersionInfo>("/api/version"),
     staleTime: Infinity,
   });
   return (
@@ -242,15 +245,6 @@ function AboutCard() {
   );
 }
 
-interface UpdateStatus {
-  enabled: boolean;
-  current: string;
-  checkedAt?: string;
-  latest?: { version: string; name: string; url: string; publishedAt: string };
-  newer?: boolean | null;
-  error?: string;
-}
-
 /** The opt-in check for a new release: it asks GitHub, so it's off until you turn it on. */
 function UpdateCheck() {
   const qc = useQueryClient();
@@ -272,7 +266,9 @@ function UpdateCheck() {
           className="mt-0.5"
           checked={s.enabled}
           disabled={busy}
-          onChange={(e) => void run(() => put<UpdateStatus>("/api/updates", { enabled: e.target.checked }))}
+          onChange={(e) =>
+            void run(() => put<UpdateStatus, UpdateCheckBody>("/api/updates", { enabled: e.target.checked }))
+          }
         />
         <span>
           {t("Check for new versions")}

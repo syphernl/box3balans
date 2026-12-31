@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { get } from "../api";
+import { get, type VersionInfo } from "../api";
 import { downloadFile } from "../download";
 import { t, tn } from "../i18n";
 import { Alert, Badge, Button, ButtonLink, Card, CopyButton, Field, Input } from "./ui";
@@ -71,7 +71,7 @@ export function ShareFormat({
   const [busy, setBusy] = useState(false);
   const version = useQuery({
     queryKey: ["version"],
-    queryFn: () => get<{ version: string; source: string }>("/api/version"),
+    queryFn: () => get<VersionInfo>("/api/version"),
     staleTime: Infinity,
     enabled: open,
   });

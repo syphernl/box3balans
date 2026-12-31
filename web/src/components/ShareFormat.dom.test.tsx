@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { VersionInfo } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { type Contribution, ShareFormat } from "./ShareFormat";
 
@@ -25,7 +27,7 @@ describe("sharing a format", () => {
   it("makes the file, lets you replace what stays from yours, and downloads exactly what it shows", async () => {
     const make = vi.fn(async ({ replace }: { provider: string; hint: string; replace: string[] }) => csv(replace));
     showPage("/import", "import", <ShareFormat kind="csv" make={make} />, {
-      "GET /api/version": { version: "0.1.42", source: "https://example.org/box3balans" },
+      "GET /api/version": reply<VersionInfo>({ version: "0.1.42", source: "https://example.org/box3balans" }),
     });
     const card = (await screen.findByRole("heading", { name: "Help anderen dit bestand in te lezen" })).closest(
       "section",

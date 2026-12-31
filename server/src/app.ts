@@ -8,7 +8,9 @@ import fastifyStatic from "@fastify/static";
 import { ZodError } from "zod";
 import type { Config } from "./config.js";
 import type { DB } from "./db/client.js";
+import type * as Contract from "@box3balans/contract";
 import { HttpError, pgErrorCode } from "./lib/errors.js";
+import { sends } from "./lib/sent.js";
 import { APP_VERSION } from "./lib/version.js";
 import { getLanguage } from "./domain/settings.js";
 import type { PriceService } from "./prices/service.js";
@@ -190,7 +192,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   // Signed-in only: which build is running and where its source is (sidebar, Settings → About).
-  app.get("/api/version", async () => ({ version: APP_VERSION, source: deps.config.SOURCE_URL }));
+  app.get("/api/version", async () =>
+    sends<Contract.VersionInfo>()({ version: APP_VERSION, source: deps.config.SOURCE_URL }),
+  );
 
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(accountRoutes, { prefix: "/api/accounts" });

@@ -20,6 +20,7 @@ import type * as Integrations from "../src/routes/integrations.js";
 import type * as Metals from "../src/routes/metals.js";
 import type * as Returns from "../src/routes/returns.js";
 import type * as Transactions from "../src/routes/transactions.js";
+import type * as Updates from "../src/routes/updates.js";
 import type * as Wallets from "../src/routes/wallets.js";
 
 // The contract's types against the server's own (ADR 0014). Checked by `npm run typecheck`: running
@@ -128,6 +129,10 @@ describe("what the requests carry", () => {
   it("backups", () => {
     expectTypeOf<z.input<typeof Backups.backupPassphraseBody>>().toEqualTypeOf<Contract.BackupPassphraseBody>();
     expectTypeOf<z.input<typeof Backups.backupRestoreBody>>().toEqualTypeOf<Contract.BackupRestoreBody>();
+  });
+
+  it("updates", () => {
+    expectTypeOf<z.input<typeof Updates.updateCheckBody>>().toEqualTypeOf<Contract.UpdateCheckBody>();
   });
 
   it("returns", () => {
