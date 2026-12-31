@@ -9,6 +9,7 @@ import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
 import type { ReturnSection } from "../src/domain/taxReturn.js";
 import type { AuditEntity } from "../src/lib/audit.js";
+import type { mappingSchema } from "../src/import/mapping.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
 import type * as Analytics from "../src/routes/analytics.js";
@@ -114,6 +115,16 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Integrations.integrationCreateBody>>().toEqualTypeOf<Contract.IntegrationCreateBody>();
     expectTypeOf<z.input<typeof Integrations.integrationUpdateBody>>().toEqualTypeOf<Contract.IntegrationUpdateBody>();
     expectTypeOf<z.input<typeof Imports.statementBody>>().toEqualTypeOf<Contract.StatementBody>();
+  });
+
+  it("imports", () => {
+    expectTypeOf<z.input<typeof mappingSchema>>().toEqualTypeOf<Contract.ImportMappingBody>();
+    expectTypeOf<z.output<typeof mappingSchema>>().toEqualTypeOf<Contract.ImportMapping>();
+    expectTypeOf<z.input<typeof Imports.uploadBody>>().toEqualTypeOf<Contract.UploadBody>();
+    expectTypeOf<z.input<typeof Imports.planBody>>().toEqualTypeOf<Contract.PlanBody>();
+    expectTypeOf<z.input<typeof Imports.commitBody>>().toEqualTypeOf<Contract.CommitBody>();
+    expectTypeOf<z.input<typeof Imports.contributionBody>>().toEqualTypeOf<Contract.ContributionBody>();
+    expectTypeOf<z.input<typeof Imports.presetBody>>().toEqualTypeOf<Contract.PresetBody>();
   });
 
   it("wallets", () => {

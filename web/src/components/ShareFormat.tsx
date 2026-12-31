@@ -1,30 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { get, type VersionInfo } from "../api";
+import { get, type Contribution, type KeptValue, type VersionInfo } from "../api";
 import { downloadFile } from "../download";
 import { t, tn } from "../i18n";
 import { Alert, Badge, Button, ButtonLink, Card, CopyButton, Field, Input } from "./ui";
 
 // ---- Types mirroring server/src/import/contribute.ts ----
 
-type KeptKind = "header" | "type" | "currency" | "assetType" | "metal" | "word";
-type Flag = "name" | "iban" | "email" | "phone" | "bsn";
-
-interface Kept {
-  kind: KeptKind;
-  value: string;
-  count: number;
-  replaced: boolean;
-  flag?: Flag;
-  common?: boolean;
-}
-
-export interface Contribution {
-  file: { sample?: string; pages?: { page: number; text: string }[] };
-  fileName: string;
-  kept: Kept[];
-  lines?: { file: number; sample: number };
-}
+type KeptKind = KeptValue["kind"];
+type Flag = NonNullable<KeptValue["flag"]>;
 
 const KIND_LABEL: Record<KeptKind, string> = {
   header: t("Column names"),
@@ -43,7 +27,7 @@ const FLAG_LABEL: Record<Flag, string> = {
   bsn: t("looks like a BSN"),
 };
 
-const keyOf = (k: Kept) => `${k.kind}:${k.value}`;
+const keyOf = (k: KeptValue) => `${k.kind}:${k.value}`;
 
 /**
  * Sharing a format without sharing your data (ADR 0012). The server makes a file with the format and
@@ -90,7 +74,7 @@ export function ShareFormat({
     }
   };
 
-  const toggle = (k: Kept, keep: boolean) => {
+  const toggle = (k: KeptValue, keep: boolean) => {
     const key = keyOf(k);
     void run(keep ? replace.filter((r) => r !== key) : [...replace, key]);
   };
@@ -120,7 +104,7 @@ export function ShareFormat({
   const kept = made?.kept ?? [];
   const own = kept.filter((k) => !k.common);
   const common = kept.filter((k) => k.common);
-  const keptItem = (k: Kept) => (
+  const keptItem = (k: KeptValue) => (
     <label key={keyOf(k)} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-xs">
       <input
         type="checkbox"
@@ -168,7 +152,7 @@ export function ShareFormat({
         {made && (
           <>
             <p className="text-ink-2">
-              {made.lines
+              {"lines" in made
                 ? tn(
                     made.lines.sample,
                     "The file has {n} made-up line in the layout of yours (which has {total}): other dates, amounts, IDs and texts, and well-known funds and coins instead of yours.",
@@ -215,8 +199,9 @@ export function ShareFormat({
             <div>
               <h3 className="mb-1 font-semibold">{t("What the file shows")}</h3>
               <pre className="max-h-72 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre">
-                {made.file.sample ??
-                  made.file.pages?.map((p) => `— ${t("p. {page}", { page: p.page })} —\n${p.text}`).join("\n\n")}
+                {made.file.box3balans === "csv-format"
+                  ? made.file.sample
+                  : made.file.pages.map((p) => `— ${t("p. {page}", { page: p.page })} —\n${p.text}`).join("\n\n")}
               </pre>
             </div>
 

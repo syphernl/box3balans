@@ -307,9 +307,9 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post("/:id/year-statement/contribution", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
     const b = yearStatementContributionBody.parse(req.body);
-    // Its answer is checked when the imports move (#121): the web app's type for it, Contribution,
-    // is shared with /api/import/contribution.
-    return pdfContribution({ ...b, avoid: await personalNames(db), version: APP_VERSION });
+    return sends<Contract.PdfContribution>()(
+      pdfContribution({ ...b, avoid: await personalNames(db), version: APP_VERSION }),
+    );
   });
 
   app.delete("/:id", async (req) => {

@@ -3,7 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { StatementBody, StatementCheck } from "../api";
+import type {
+  CommitResult,
+  ImportField,
+  ImportMapping,
+  ImportUndone,
+  PastImport,
+  Plan,
+  StatementBody,
+  StatementCheck,
+  Upload,
+} from "../api";
 import fixture from "../test/import.fixture.json";
 import { fakeApi, reply } from "../test/api";
 import { ImportPage } from "./Import";
@@ -22,7 +32,7 @@ afterEach(() => {
 const CSV =
   "Datum;Soort;ISIN;Aantal;Koers\n05-01-2025;Koop;IE00B4L5Y983;10;85,40\n31-02-2025;Koop;IE00B4L5Y983;1;86,00\n";
 
-const fields = [
+const fields: ImportField[] = [
   "date",
   "time",
   "type",
@@ -40,12 +50,19 @@ const fields = [
   "notes",
   "id",
 ];
-const mapping = {
+const mapping: ImportMapping = {
   skipRows: 0,
   delimiter: null,
   decimal: "auto",
   dateOrder: "auto",
-  columns: { ...Object.fromEntries(fields.map((f) => [f, null])), date: 0, type: 1, isin: 2, quantity: 3, price: 4 },
+  columns: {
+    ...(Object.fromEntries(fields.map((f) => [f, null])) as Record<ImportField, null>),
+    date: 0,
+    type: 1,
+    isin: 2,
+    quantity: 3,
+    price: 4,
+  },
   typeMode: "column",
   fixedType: "buy",
   typeValues: { Koop: "buy" },
@@ -53,9 +70,10 @@ const mapping = {
   defaultCurrency: "EUR",
   feeCurrency: "trade",
   settleCash: false,
+  marketTrades: false,
   assetOverrides: {},
 };
-const plan = {
+const plan: Plan = {
   headers: ["Datum", "Soort", "ISIN", "Aantal", "Koers"],
   sample: [
     ["05-01-2025", "Koop", "IE00B4L5Y983", "10", "85,40"],
@@ -99,9 +117,15 @@ const plan = {
 function show(routes: Record<string, unknown> = {}) {
   const api = fakeApi({
     ...fixture,
-    "/api/imports": [],
-    "POST /api/import/upload": { uploadId: "u-1", fileName: "export.csv", format: null, mapping, preset: null },
-    "POST /api/import/preview": plan,
+    "/api/imports": reply<PastImport[]>([]),
+    "POST /api/import/upload": reply<Upload>({
+      uploadId: "u-1",
+      fileName: "export.csv",
+      format: null,
+      mapping,
+      preset: null,
+    }),
+    "POST /api/import/preview": reply<Plan>(plan),
     ...routes,
   });
   render(
@@ -161,14 +185,14 @@ describe("CSV import page", () => {
 
   it("imports the new lines and says what it added", async () => {
     const api = show({
-      "POST /api/import/commit": {
+      "POST /api/import/commit": reply<CommitResult>({
         importId: 3,
         inserted: 1,
         skipped: 0,
         newAssets: ["IWDA"],
         warnings: [],
         transfersMatched: 0,
-      },
+      }),
     });
     await chooseFile();
     fireEvent.click(await screen.findByRole("button", { name: "1 transactie importeren" }));
@@ -203,7 +227,7 @@ describe("CSV import page", () => {
       ],
     };
     const api = show({
-      "POST /api/import/upload": {
+      "POST /api/import/upload": reply<Upload>({
         uploadId: "u-2",
         fileName: "Portfolio.csv",
         statement: {
@@ -213,7 +237,7 @@ describe("CSV import page", () => {
           day: null,
           source: "degiro-portfolio",
         },
-      },
+      }),
       "POST /api/import/statement": reply<StatementCheck, StatementBody>(check),
       "/api/import/statement/1": reply<StatementCheck | null>(check),
     });
@@ -237,7 +261,7 @@ describe("CSV import page", () => {
 
   it("undoes an earlier import after you confirm", async () => {
     const api = show({
-      "/api/imports": [
+      "/api/imports": reply<PastImport[]>([
         {
           id: 3,
           accountName: "DEGIRO",
@@ -247,8 +271,8 @@ describe("CSV import page", () => {
           remaining: 36,
           createdAt: "2026-10-20T10:00:00Z",
         },
-      ],
-      "DELETE /api/imports/3": {},
+      ]),
+      "DELETE /api/imports/3": reply<ImportUndone>({ ok: true, deleted: 36, unlinked: 0 }),
     });
     const earlier = (await screen.findByText("Account.csv")).closest("li")!;
     expect(within(earlier).getByText(/38 geïmporteerd, 36 nog aanwezig/)).toBeTruthy();
