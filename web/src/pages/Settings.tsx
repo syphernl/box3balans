@@ -8,6 +8,12 @@ import {
   post,
   type AppSettings,
   type AppSettingsBody,
+  type BackupInfo,
+  type BackupList,
+  type BackupPassphrase,
+  type BackupPassphraseBody,
+  type BackupRestoreBody,
+  type BackupRestored,
   type CostMethod,
   type Ok,
   type PasswordChangeBody,
@@ -651,24 +657,6 @@ function CostMethodCard() {
   );
 }
 
-interface BackupInfo {
-  name: string;
-  sizeBytes: number;
-  createdAt: string;
-  encrypted: boolean;
-}
-
-interface BackupList {
-  dir: string;
-  intervalHours: number;
-  keep: number;
-  encrypted: boolean;
-  // "file": a passphrase Box3balans made; "env": BACKUP_PASSPHRASE.
-  passphrase: "file" | "env" | null;
-  status: { lastSuccessAt?: string; lastErrorAt?: string; lastError?: string };
-  backups: BackupInfo[];
-}
-
 const FALLBACK_LABEL: Record<string, string> = { bitvavo: "Bitvavo", yahoo: "Yahoo", tradegate: "Tradegate" };
 
 /** The app's language; stored on the server, so server messages follow it too. */
@@ -711,7 +699,9 @@ function PassphraseNote() {
   const reveal = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      setShown((await post<{ passphrase: string }>("/api/backups/passphrase", { password })).passphrase);
+      setShown(
+        (await post<BackupPassphrase, BackupPassphraseBody>("/api/backups/passphrase", { password })).passphrase,
+      );
       setPassword("");
     });
   };
@@ -788,15 +778,15 @@ function BackupsCard() {
 
   const restore = async (e: FormEvent) => {
     e.preventDefault();
-    if (!restoring) return;
+    if (!restoring || confirm !== "RESTORE") return;
     setBusy(true);
     setMsg(undefined);
     try {
-      await post(`/api/backups/${encodeURIComponent(restoring)}/restore`, {
+      await post<BackupRestored, BackupRestoreBody>(`/api/backups/${encodeURIComponent(restoring)}/restore`, {
         confirm,
         password,
-        ...(code ? { code } : {}),
-        ...(passphrase ? { passphrase } : {}),
+        code: code || undefined,
+        passphrase: passphrase || undefined,
       });
       // Sessions aren't in backups: sign in again as the restored user.
       switchSession(qc, null);

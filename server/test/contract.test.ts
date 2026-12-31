@@ -13,6 +13,7 @@ import type * as Accounts from "../src/routes/accounts.js";
 import type * as Analytics from "../src/routes/analytics.js";
 import type * as Assets from "../src/routes/assets.js";
 import type * as Auth from "../src/routes/auth.js";
+import type * as Backups from "../src/routes/backups.js";
 import type * as Household from "../src/routes/household.js";
 import type * as Imports from "../src/routes/imports.js";
 import type * as Integrations from "../src/routes/integrations.js";
@@ -122,6 +123,11 @@ describe("what the requests carry", () => {
 
   it("box 3", () => {
     expectTypeOf<z.input<typeof configSchema>>().toEqualTypeOf<Contract.Box3ConfigBody>();
+  });
+
+  it("backups", () => {
+    expectTypeOf<z.input<typeof Backups.backupPassphraseBody>>().toEqualTypeOf<Contract.BackupPassphraseBody>();
+    expectTypeOf<z.input<typeof Backups.backupRestoreBody>>().toEqualTypeOf<Contract.BackupRestoreBody>();
   });
 
   it("returns", () => {

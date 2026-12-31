@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RecoveryCodes, TwoFactorSetup, TwoFactorStatus } from "../api";
+import type { BackupList, BackupPassphrase, RecoveryCodes, TwoFactorSetup, TwoFactorStatus } from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { SettingsPage } from "./Settings";
@@ -80,7 +80,7 @@ describe("Settings: security", () => {
 
   it("shows the backup passphrase only after your password", async () => {
     const api = showPage("/settings", "settings", <SettingsPage />, {
-      "GET /api/backups": {
+      "GET /api/backups": reply<BackupList>({
         dir: "/backups",
         intervalHours: 24,
         keep: 14,
@@ -88,8 +88,11 @@ describe("Settings: security", () => {
         passphrase: "file",
         status: {},
         backups: [],
-      },
-      "POST /api/backups/passphrase": { passphrase: "K7QX2-MPF9R-ABCDE-FGHJK-LMNPQ-RSTUV" },
+      }),
+      "POST /api/backups/passphrase": reply<BackupPassphrase>({
+        passphrase: "K7QX2-MPF9R-ABCDE-FGHJK-LMNPQ-RSTUV",
+        source: "file",
+      }),
     });
     const password = await screen.findByLabelText("Je wachtwoord");
     const form = password.closest("form")!;
