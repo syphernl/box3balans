@@ -1,38 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { get, put } from "../api";
+import { get, put, type NetworkInfo, type NetworkOff, type NetworkOffBody } from "../api";
 import { Alert, Button, Card, PageHeader, Spinner } from "../components/ui";
 import { date } from "../format";
 import { dateLocale, getLang, t, tj, tn } from "../i18n";
-
-interface Destination {
-  id: string;
-  purpose: string;
-  sends: string;
-  when: string;
-  hosts: string[];
-}
-interface Request {
-  at: string;
-  method: string;
-  host: string;
-  what: string;
-  status?: number;
-  error?: string;
-  blocked?: boolean;
-  reason?: "unlisted" | "off";
-  purposes?: string[];
-}
-interface NetworkInfo {
-  destinations: Destination[];
-  off: string[];
-  switchable: string[];
-  since: string;
-  daily: { day: string; hosts: Record<string, number> }[];
-  recent: Request[];
-  blocked: Request[];
-}
 
 const time = (v: string) =>
   new Date(v).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -47,7 +19,7 @@ export function NetworkPage() {
     setSaving(true);
     setSaveError(undefined);
     try {
-      await put("/api/network/off", { off });
+      await put<NetworkOff, NetworkOffBody>("/api/network/off", { off });
       await q.refetch();
     } catch (err) {
       setSaveError((err as Error).message);
@@ -57,9 +29,9 @@ export function NetworkPage() {
   };
   const toggle = (id: string, on: boolean) =>
     d && void setOff(on ? d.off.filter((x) => x !== id) : [...new Set([...d.off, id])]);
-  const label = (r: Request) =>
+  const label = (r: NetworkInfo["recent"][number]) =>
     d?.destinations
-      .filter((x) => r.purposes?.includes(x.id))
+      .filter((x) => r.purposes.includes(x.id))
       .map((x) => x.purpose)
       .join(" / ") || "—";
 
