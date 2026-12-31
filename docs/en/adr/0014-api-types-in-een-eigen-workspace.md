@@ -13,7 +13,7 @@ So the API's types now live in a workspace of their own, **`contract`** (package
 - **What the web app sends, too.** The bodies of POST and PUT are in the contract. The server keeps checking them with zod; a type test keeps the zod schema and the contract's type equal.
 - **The web app's names.** Where server and web use different words, the contract gets the web app's name (`Box3Category`, not `Category`): those are unique across the whole API.
 
-The move goes one group of routes at a time. The check in `web/contract` shrinks along with it and goes once the last group has moved.
+The move goes one group of routes at a time. The check in `web/contract` shrinks along with it and goes once the last group has moved. Since late December 2026 that is the case: every group has moved and `web/contract` is gone.
 
 ## Considered
 

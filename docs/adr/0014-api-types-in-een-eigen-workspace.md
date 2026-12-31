@@ -13,7 +13,7 @@ Daarom staan de types van de API voortaan in een eigen workspace, **`contract`**
 - **Ook wat de web-app stuurt.** De bodies van POST en PUT staan in het contract. De server blijft ze met zod controleren; een typetest houdt het zod-schema en het type in het contract gelijk.
 - **Namen uit de web-app.** Waar server en web een ander woord gebruiken, krijgt het contract de naam van de web-app (`Box3Category`, niet `Category`): die zijn uniek binnen de hele API.
 
-De verhuizing gaat per groep van routes. De controle in `web/contract` krimpt mee en verdwijnt als de laatste groep over is.
+De verhuizing gaat per groep van routes. De controle in `web/contract` krimpt mee en verdwijnt als de laatste groep over is. Dat is sinds eind december 2026 zo: alle groepen zijn over en `web/contract` is weg.
 
 ## Overwogen
 
