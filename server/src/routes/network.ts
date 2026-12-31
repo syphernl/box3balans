@@ -12,7 +12,7 @@ import { sends } from "../lib/sent.js";
 export const networkOffBody = z.object({ off: z.array(z.enum(SWITCHABLE as [string, ...string[]])).max(20) });
 
 /** A request as the page shows it: its time as a string. */
-const shown = (r: RequestRecord) => ({ ...r, at: r.at.toISOString() });
+const withIsoTime = (r: RequestRecord) => ({ ...r, at: r.at.toISOString() });
 
 /** Settings → Network: where Box3balans may go, and what it sent (lib/net.ts, domain/networkLog.ts). */
 export async function networkRoutes(app: FastifyInstance) {
@@ -34,8 +34,8 @@ export async function networkRoutes(app: FastifyInstance) {
       switchable: SWITCHABLE,
       since: log.since.toISOString(),
       daily: log.daily,
-      recent: log.recent.slice(0, 200).map((r) => ({ ...shown(r), purposes: purposes(r.host) })),
-      blocked: log.blocked.map(shown),
+      recent: log.recent.slice(0, 200).map((r) => ({ ...withIsoTime(r), purposes: purposes(r.host) })),
+      blocked: log.blocked.map(withIsoTime),
     });
   });
 

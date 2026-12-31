@@ -9,6 +9,8 @@ const IMPORT_CONTRACT_AT_RUNTIME = {
   selector: "ImportExpression[source.value=/^@box3balans\\/contract/]",
   message: "Use `import type`: the contract holds types only (ADR 0014).",
 };
+const CALLS_IN_PLACE =
+  "CallExpression[callee.name=/^(api|get|post|put|del|reply|useQuery|useMutation)$/] > TSTypeParameterInstantiation TSTypeLiteral";
 const ANSWERS_IN_THE_CONTRACT =
   "What the API sends or takes has its type in the contract (contract/src), re-exported by web/src/api.ts (ADR 0014).";
 
@@ -83,18 +85,14 @@ export default tseslint.config(
   },
   {
     // The web app's types of answers and bodies come from the contract, which the server checks. A call
-    // typed in place ({ … } among its type arguments) would be a copy nothing checks. A page's own types
+    // typed in place ({ … } among the type arguments of a fetch, a test's answer or a query) would be a copy nothing checks. A page's own types
     // (a tab, a draft) look like an answer's to a lint rule, so those are left to CONTRIBUTING.
     files: ["web/src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [
         "error",
         IMPORT_CONTRACT_AT_RUNTIME,
-        {
-          selector:
-            "CallExpression[callee.name=/^(get|post|put|del|reply)$/] > TSTypeParameterInstantiation TSTypeLiteral",
-          message: ANSWERS_IN_THE_CONTRACT,
-        },
+        { selector: CALLS_IN_PLACE, message: ANSWERS_IN_THE_CONTRACT },
       ],
     },
   },
@@ -106,11 +104,7 @@ export default tseslint.config(
         "error",
         IMPORT_CONTRACT_AT_RUNTIME,
         { selector: ":matches(TSInterfaceDeclaration, TSTypeAliasDeclaration)", message: ANSWERS_IN_THE_CONTRACT },
-        {
-          selector:
-            "CallExpression[callee.name=/^(get|post|put|del|reply)$/] > TSTypeParameterInstantiation TSTypeLiteral",
-          message: ANSWERS_IN_THE_CONTRACT,
-        },
+        { selector: CALLS_IN_PLACE, message: ANSWERS_IN_THE_CONTRACT },
       ],
     },
   },

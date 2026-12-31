@@ -5,7 +5,7 @@ import { downloadFile } from "../download";
 import { t, tn } from "../i18n";
 import { Alert, Badge, Button, ButtonLink, Card, CopyButton, Field, Input } from "./ui";
 
-// ---- Types mirroring server/src/import/contribute.ts ----
+// ---- What a kept value can be, from the contract ----
 
 type KeptKind = KeptValue["kind"];
 type Flag = NonNullable<KeptValue["flag"]>;

@@ -13,6 +13,9 @@ export type ActivityEntity =
   | "integration"
   | "wallet_address";
 
+/** What a change did. */
+export type ActivityAction = "create" | "update" | "delete";
+
 /** One change. */
 export interface ActivityEntry {
   id: number;
@@ -20,7 +23,7 @@ export interface ActivityEntry {
   at: string;
   entity: ActivityEntity;
   entityId: number;
-  action: "create" | "update" | "delete";
+  action: ActivityAction;
   /** What it was when deleted, else what it became, in words. */
   title: string;
   /** A transaction's title in parts, so its quantity can be written in the number format; none for a dividend's. */
@@ -45,7 +48,7 @@ export interface ActivityEntries {
 
 /** A deletion undone (POST /api/activity/:id/restore): both legs of a transfer come back together. */
 export interface ActivityRestored {
-  ok: boolean;
+  ok: true;
   /** How many rows came back. */
   restored: number;
 }

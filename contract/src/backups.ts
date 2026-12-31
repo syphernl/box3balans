@@ -4,7 +4,7 @@
 export interface BackupInfo {
   /**
    * The file's name: box3balans-<date>-<time>, then "-auto", "-manual" or "-prerestore" for how it was
-   * made, and ".enc" when encrypted. Older ones may start with an earlier name of the app.
+   * made, ".json.gz", and ".enc" when encrypted. Older ones may start with an earlier name of the app.
    */
   name: string;
   sizeBytes: number;
@@ -36,7 +36,7 @@ export interface BackupPassphrase {
 
 /** A backup restored (POST /api/backups/:name/restore): everyone is signed out. */
 export interface BackupRestored {
-  ok: boolean;
+  ok: true;
   restoredFrom: string;
   /** The backup made of the data just before. */
   safetyBackup: string;

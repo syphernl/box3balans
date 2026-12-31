@@ -36,11 +36,11 @@ export interface NetworkInfo {
   /** Requests per host and day, newest first, for the last 30 days with any. */
   daily: { day: string; hosts: Record<string, number> }[];
   /**
-   * Newest first: up to 200 of the latest since the server started, and the last 50 refusals of an
-   * address not on the list, kept across restarts.
+   * Newest first, up to 200 of the latest since the server started; each also says which destinations
+   * its host belongs to (their ids).
    */
-  /** A recent request also says which destinations its host belongs to (their ids). */
   recent: (NetworkRequest & { purposes: string[] })[];
+  /** Newest first, the last 50 refusals of an address not on the list, kept across restarts. */
   blocked: NetworkRequest[];
 }
 

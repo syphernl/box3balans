@@ -82,6 +82,7 @@ export type {
   AccountYear,
   AccountYearRow,
   AccountYearsBody,
+  ActivityAction,
   ActivityEntity,
   ActivityEntries,
   ActivityEntry,

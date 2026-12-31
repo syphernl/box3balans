@@ -164,7 +164,7 @@ export interface PastImport {
 
 /** An import undone (DELETE /api/imports/:id): transfers it was part of become deposits or withdrawals again. */
 export interface ImportUndone {
-  ok: boolean;
+  ok: true;
   /** Its transactions deleted, and the other legs unlinked. */
   deleted: number;
   unlinked: number;
