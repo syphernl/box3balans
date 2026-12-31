@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { post } from "../api";
+import { post, type Issue, type IssueDismissBody, type Ok } from "../api";
 import { Button, Card, Empty, PageHeader, Spinner, cx } from "../components/ui";
-import { useAttention, type Issue } from "../queries";
+import { useAttention } from "../queries";
 import { t } from "../i18n";
 
 const SEVERITY: Record<Issue["severity"], { label: string; icon: string; tone: string }> = {
@@ -20,7 +20,7 @@ export function AttentionPage() {
   const dismissedCount = all.filter((i) => i.dismissed).length;
 
   const dismiss = async (i: Issue) => {
-    await post("/api/attention/dismiss", { key: i.key, fingerprint: i.fingerprint });
+    await post<Ok, IssueDismissBody>("/api/attention/dismiss", { key: i.key, fingerprint: i.fingerprint });
     await attention.refetch();
   };
 

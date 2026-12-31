@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Issue, IssueDismissBody, Ok } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { AttentionPage } from "./Attention";
 
 afterEach(cleanup);
 
 describe("Needs attention", () => {
-  const issues = [
+  const issues: Issue[] = [
     {
       key: "sync:5",
       severity: "problem",
@@ -32,11 +34,11 @@ describe("Needs attention", () => {
   it("groups issues by severity, hides one until it changes, and can show the hidden ones", async () => {
     let list = issues;
     const api = showPage("/attention", "attention", <AttentionPage />, {
-      "GET /api/attention": () => list,
-      "POST /api/attention/dismiss": (b: { key: string }) => {
+      "GET /api/attention": reply<Issue[]>(() => list),
+      "POST /api/attention/dismiss": reply<Ok, IssueDismissBody>((b) => {
         list = list.map((i) => (i.key === b.key ? { ...i, dismissed: true } : i));
-        return {};
-      },
+        return { ok: true };
+      }),
     });
     expect(await screen.findByRole("heading", { name: "Problemen (1)" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Koppelingen →/ }).getAttribute("href")).toBe("/connections");
@@ -58,7 +60,7 @@ describe("Needs attention", () => {
   });
 
   it("says all is well when nothing is open", async () => {
-    showPage("/attention", "attention", <AttentionPage />, { "GET /api/attention": [] });
+    showPage("/attention", "attention", <AttentionPage />, { "GET /api/attention": reply<Issue[]>([]) });
     expect(await screen.findByText("Alles in orde ✓")).toBeTruthy();
   });
 });

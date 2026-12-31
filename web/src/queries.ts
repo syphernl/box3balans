@@ -4,6 +4,7 @@ import {
   type Account,
   type Asset,
   type AuthState,
+  type Issue,
   type MetalsOverview,
   type PortfolioView,
   type PriceStatus,
@@ -42,17 +43,6 @@ export const useAssets = () => useQuery({ queryKey: ["assets"], queryFn: () => g
 
 export const useMetals = () =>
   useQuery({ queryKey: ["metals"], queryFn: () => get<MetalsOverview>("/api/metals/overview") });
-
-export interface Issue {
-  key: string;
-  severity: "problem" | "warning" | "info";
-  title: string;
-  detail?: string;
-  link?: { to: string; label: string };
-  fingerprint: string;
-  dismissible: boolean;
-  dismissed: boolean;
-}
 
 /** Things that need a look (see the Needs attention page); refreshed every few minutes. */
 export const useAttention = () =>

@@ -143,6 +143,8 @@ export type {
   IntegrationCreateBody,
   IntegrationRemoved,
   IntegrationUpdateBody,
+  Issue,
+  IssueDismissBody,
   LeegwaardeTables,
   Lang,
   LatestPrice,

@@ -12,6 +12,7 @@ import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
 import type * as Analytics from "../src/routes/analytics.js";
 import type * as Assets from "../src/routes/assets.js";
+import type * as Attention from "../src/routes/attention.js";
 import type * as Auth from "../src/routes/auth.js";
 import type * as Backups from "../src/routes/backups.js";
 import type * as Household from "../src/routes/household.js";
@@ -125,6 +126,10 @@ describe("what the requests carry", () => {
 
   it("box 3", () => {
     expectTypeOf<z.input<typeof configSchema>>().toEqualTypeOf<Contract.Box3ConfigBody>();
+  });
+
+  it("attention", () => {
+    expectTypeOf<z.input<typeof Attention.issueDismissBody>>().toEqualTypeOf<Contract.IssueDismissBody>();
   });
 
   it("backups", () => {
