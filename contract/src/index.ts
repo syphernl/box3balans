@@ -19,3 +19,4 @@ export type * from "./integrations.js";
 export type * from "./wallets.js";
 export type * from "./analytics.js";
 export type * from "./box3.js";
+export type * from "./returns.js";

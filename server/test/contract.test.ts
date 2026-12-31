@@ -17,6 +17,7 @@ import type * as Household from "../src/routes/household.js";
 import type * as Imports from "../src/routes/imports.js";
 import type * as Integrations from "../src/routes/integrations.js";
 import type * as Metals from "../src/routes/metals.js";
+import type * as Returns from "../src/routes/returns.js";
 import type * as Transactions from "../src/routes/transactions.js";
 import type * as Wallets from "../src/routes/wallets.js";
 
@@ -121,5 +122,9 @@ describe("what the requests carry", () => {
 
   it("box 3", () => {
     expectTypeOf<z.input<typeof configSchema>>().toEqualTypeOf<Contract.Box3ConfigBody>();
+  });
+
+  it("returns", () => {
+    expectTypeOf<z.input<typeof Returns.benchmarkBody>>().toEqualTypeOf<Contract.BenchmarkBody>();
   });
 });
