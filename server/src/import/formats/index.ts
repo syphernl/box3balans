@@ -19,6 +19,7 @@ import { saxo } from "./saxo.js";
 import { scalableCapital } from "./scalable-capital.js";
 import { schwabEquityAwards } from "./schwab.js";
 import { tradeRepublic } from "./trade-republic.js";
+import { tradeRepublicExport } from "./trade-republic-export.js";
 import { trading212 } from "./trading212.js";
 import { xtb } from "./xtb.js";
 import { degiroAccount, degiroTransactions } from "./degiro.js";
@@ -42,6 +43,7 @@ export const FORMATS: BrokerFormat[] = [
   bybitFunding,
   rabobank,
   tradeRepublic,
+  tradeRepublicExport,
   trading212,
   bux,
   saxo,
