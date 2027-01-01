@@ -94,6 +94,9 @@ export async function walletRoutes(app: FastifyInstance) {
     if (accountId) {
       const [acc] = await db.select().from(accounts).where(eq(accounts.id, accountId));
       if (!acc) throw new HttpError(400, tr("Unknown account"));
+      // Box 3 reads only the values entered per year there: what a sync imports would never count.
+      if (acc.tracking === "yearly")
+        throw new HttpError(400, tr("This account is kept with values per year; choose or create another account"));
     } else {
       const [acc] = await db
         .insert(accounts)

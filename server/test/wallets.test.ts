@@ -564,6 +564,21 @@ describe("wallet tracking (Bitcoin)", () => {
     expect(ledger.quantity).toBe("0.3");
   });
 
+  it("refuses an account kept with values per year: its transactions wouldn't count", async () => {
+    t = await createTestApp(btcRoutes);
+    const acc = json(await t.api("POST", "/api/accounts", { name: "Ledger", kind: "wallet", tracking: "yearly" }));
+    const res = await t.api("POST", "/api/wallets", { chain: "bitcoin", address: A, accountId: acc.id, sync: false });
+    expect(res.statusCode).toBe(400);
+    expect(json(res).error).toMatch(/values per year/);
+    expect(json(await t.api("GET", "/api/wallets"))).toEqual([]);
+
+    // Nor can an account with an address become one.
+    const { accountId } = json(await t.api("POST", "/api/wallets", { chain: "bitcoin", address: A, sync: false }));
+    const change = await t.api("PUT", `/api/accounts/${accountId}`, { tracking: "yearly" });
+    expect(change.statusCode).toBe(409);
+    expect(json(change).error).toMatch(/connection/);
+  });
+
   it("rejects invalid addresses and duplicates", async () => {
     t = await createTestApp(btcRoutes);
     const bad = await t.api("POST", "/api/wallets", { chain: "bitcoin", address: "bc1qnotreal" });

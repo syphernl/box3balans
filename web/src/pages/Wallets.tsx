@@ -291,7 +291,11 @@ function AddModal({ chains, onClose }: { chains: ChainInfo[]; onClose: () => voi
   // Other EVM chains the same address can be tracked on.
   const otherEvm = chains.filter((c) => c.evm && c.id !== chain);
   const xpub = info.supportsXpub && looksLikeXpub(address);
-  const wallets = accounts.data?.filter((a) => !a.archived && (a.kind === "wallet" || a.kind === "other")) ?? [];
+  // Not those kept with values per year: imported transactions wouldn't count there.
+  const wallets =
+    accounts.data?.filter(
+      (a) => !a.archived && a.tracking !== "yearly" && (a.kind === "wallet" || a.kind === "other"),
+    ) ?? [];
   const label_ = (id: string) => chains.find((c) => c.id === id)?.label ?? id;
 
   const submit = async (e: FormEvent) => {

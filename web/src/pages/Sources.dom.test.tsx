@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
+  Account,
   Integration,
   IntegrationAdded,
   IntegrationCreateBody,
@@ -10,6 +11,7 @@ import type {
   WalletAddressAdded,
   WalletAddressCreateBody,
 } from "../api";
+import demo from "../test/demo.fixture.json";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ConnectionsPage } from "./Connections";
@@ -39,7 +41,27 @@ const result = (inserted: number): SyncResult => ({
   warnings: [],
 });
 
+/** An account you keep with transactions, and one you keep with values per year. */
+const accountsOf = (kind: Account["kind"]): Account[] => {
+  const base = { ...(demo["/api/accounts"] as Account[])[0]!, kind, provider: null, archived: false };
+  return [
+    { ...base, id: 31, name: "Met transacties", tracking: "transactions" },
+    { ...base, id: 32, name: "Met jaarwaarden", tracking: "yearly" },
+  ];
+};
+
 describe("Wallets page", () => {
+  it("doesn't offer accounts kept with values per year for an address", async () => {
+    showPage("/wallets", "wallets", <WalletsPage />, {
+      "GET /api/wallets": reply<WalletAddress[]>([]),
+      "GET /api/accounts": accountsOf("wallet"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Adres toevoegen/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("option", { name: /Met transacties/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("option", { name: /Met jaarwaarden/ })).toBeNull();
+  });
+
   it("adds an address in a new wallet account and shows what the first import brought in", async () => {
     let added = false;
     const wallet: WalletAddress = {
@@ -80,6 +102,18 @@ describe("Wallets page", () => {
 });
 
 describe("Connections page", () => {
+  it("doesn't offer accounts kept with values per year for a connection", async () => {
+    showPage("/connections", "connections", <ConnectionsPage />, {
+      "GET /api/integrations": reply<Integration[]>([]),
+      "GET /api/accounts": accountsOf("exchange"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Koppelen/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Bitvavo/ }));
+    expect(await within(dialog).findByRole("option", { name: /Met transacties/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("option", { name: /Met jaarwaarden/ })).toBeNull();
+  });
+
   it("connects an exchange with a read-only key and shows the first sync", async () => {
     let created = false;
     const integration: Integration = {
