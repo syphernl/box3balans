@@ -1408,8 +1408,8 @@ export const NL: Record<string, string> = {
     "Wallets in eigen beheer, gevolgd op hun openbare adres. Niets hier kan geld verplaatsen: plak nooit een seedphrase of privésleutel.",
   "+ Add address": "+ Adres toevoegen",
   "No wallets yet": "Nog geen wallets",
-  "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP or Tron address. History and balances are read from public blockchain explorers.":
-    "Voeg een Bitcoin-, Litecoin- of Dogecoin-adres of xpub toe, een Ethereum-, L2- of BNB Chain-adres, of een Solana-, Cardano-, XRP- of Tron-adres. Geschiedenis en saldi worden gelezen uit openbare blockchain-explorers.",
+  "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP, Tron or Cronos POS address. History and balances are read from public blockchain explorers.":
+    "Voeg een Bitcoin-, Litecoin- of Dogecoin-adres of xpub toe, een Ethereum-, L2- of BNB Chain-adres, of een Solana-, Cardano-, XRP-, Tron- of Cronos POS-adres. Geschiedenis en saldi worden gelezen uit openbare blockchain-explorers.",
   "importing history…": "geschiedenis importeren…",
   "Stop tracking {address}.\n\nAlso delete the transactions imported from {chain}? (OK = delete them, Cancel = keep them)":
     "Stoppen met volgen van {address}.\n\nOok de transacties verwijderen die van {chain} zijn geïmporteerd? (OK = verwijderen, Annuleren = bewaren)",

@@ -463,6 +463,9 @@ export const NL: Record<string, string> = {
     "{n} token nog niet herkend (limiet van CoinGecko); die wordt bij de volgende sync toegevoegd.",
   "{n} tokens not identified yet (CoinGecko rate limit); they are added on the next sync.":
     "{n} tokens nog niet herkend (limiet van CoinGecko); die worden bij de volgende sync toegevoegd.",
+  // wallets/cronos-pos.ts
+  "cro1… address": "cro1…-adres",
+  "Not a valid Cronos POS address (starts with cro1)": "Geen geldig Cronos POS-adres (begint met cro1)",
   // wallets/solana.ts
   "Solana wallet address (base58)": "Solana-walletadres (base58)",
   "Not a valid Solana address": "Geen geldig Solana-adres",
