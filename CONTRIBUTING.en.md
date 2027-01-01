@@ -34,7 +34,7 @@ Create a user in the app. Load sample data with `SESSION=<value of the pd_sessio
 2. it follows the [agreements](#agreements) below, and fits the deliberate choices in [docs/adr/](docs/en/adr/) (or there was an issue about it first);
 3. it contains no personal data, and you agree to the [licence](#licence).
 
-`npm install` also sets up git hooks (Husky). Before every commit the changed files are formatted (Prettier) and checked (ESLint, with type information), and the typecheck runs: a few seconds together. Before every push the tests run, about half a minute. If you really must in an emergency, skip them with `--no-verify`; the GitHub workflow checks everything again.
+`npm install` also sets up git hooks (Husky). Before every commit the changed files are formatted (Prettier) and checked (ESLint, with type information), and the typecheck runs: a few seconds together. Before every push the tests run, a few minutes (the server's on at most 4 workers, so a busy machine gives no random timeouts). If you really must in an emergency, skip them with `--no-verify`; the GitHub workflow checks everything again.
 
 Running everything yourself in one go:
 

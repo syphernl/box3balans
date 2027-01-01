@@ -34,7 +34,7 @@ Maak in de app een gebruiker aan. Voorbeeldgegevens laad je met `SESSION=<waarde
 2. hij de [afspraken](#afspraken) hieronder volgt, en past bij de bewuste keuzes in [docs/adr/](docs/adr/) (of er eerst een issue over was);
 3. er geen persoonlijke gegevens in staan, en je akkoord gaat met de [licentie](#licentie).
 
-`npm install` zet ook git-hooks klaar (Husky). Vóór elke commit worden de gewijzigde bestanden opgemaakt (Prettier) en gecontroleerd (ESLint, met type-informatie), en draait de typecontrole: samen een paar seconden. Vóór elke push draaien de tests, ongeveer een halve minuut. Moet het in een noodgeval toch, sla ze dan over met `--no-verify`; de GitHub-workflow controleert alles opnieuw.
+`npm install` zet ook git-hooks klaar (Husky). Vóór elke commit worden de gewijzigde bestanden opgemaakt (Prettier) en gecontroleerd (ESLint, met type-informatie), en draait de typecontrole: samen een paar seconden. Vóór elke push draaien de tests, een paar minuten (die van de server op hooguit 4 workers, zodat een drukke machine geen willekeurige time-outs geeft). Moet het in een noodgeval toch, sla ze dan over met `--no-verify`; de GitHub-workflow controleert alles opnieuw.
 
 Alles zelf in één keer draaien:
 
