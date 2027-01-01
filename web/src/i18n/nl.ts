@@ -1319,6 +1319,8 @@ export const NL: Record<string, string> = {
   "All accounts": "Alle rekeningen",
   "All assets": "Alle beleggingen",
   "All types": "Alle soorten",
+  "From date": "Vanaf",
+  "Up to and including": "Tot en met",
   "No transactions yet": "Nog geen transacties",
   "Add a buy, deposit or dividend to get started.": "Voeg een aankoop, storting of dividend toe om te beginnen.",
   "← Newer": "← Nieuwer",
