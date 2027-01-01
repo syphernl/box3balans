@@ -417,6 +417,9 @@ describe("Bybit", () => {
       expect((await bybit.fetch(creds, ctx(past.fetchFn))).warnings).toEqual([
         "This Bybit API key expired on 26 November 2026. Extend it, or make a new one, under API management at bybit.eu.",
       ]);
+      // Tied to an IP address, so it doesn't expire: Bybit gives the start of 1970.
+      const never = fake({ key: { expiredAt: "1970-01-01T00:00:00Z" } });
+      expect((await bybit.fetch(creds, ctx(never.fetchFn))).warnings).toEqual([]);
     });
 
     it("says what to do when Bybit refuses the key", async () => {
