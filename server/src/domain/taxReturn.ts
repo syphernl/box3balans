@@ -26,7 +26,7 @@ export interface ReturnLine {
   accountId: number;
   name: string;
   kind: string;
-  owner: string;
+  owner: Box3Year["rows"][number]["owner"];
   ownerChildId: number | null;
   foreign: boolean;
   /** On 1 January, whole euros as the return asks: assets rounded down, debts up. */

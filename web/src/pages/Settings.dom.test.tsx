@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TwoFactorStatus } from "../api";
+import type { AppSettings, AppSettingsBody, BackupInfo, BackupList, BackupRestoreBody, TwoFactorStatus } from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { SettingsPage } from "./Settings";
@@ -20,7 +20,12 @@ const card = async (title: string) =>
 
 describe("Settings page", () => {
   it("switches the cost basis to FIFO", async () => {
-    const api = showPage("/settings", "settings", <SettingsPage />);
+    const api = showPage("/settings", "settings", <SettingsPage />, {
+      "PUT /api/settings": reply<AppSettings, AppSettingsBody>((b) => ({
+        costMethod: b.costMethod ?? "average",
+        language: b.language ?? "nl",
+      })),
+    });
     const select = await screen.findByLabelText("Methode");
     await waitFor(() => expect((select as HTMLSelectElement).disabled).toBe(false));
     fireEvent.change(select, { target: { value: "fifo" } });
@@ -66,14 +71,14 @@ describe("Settings page", () => {
   });
 
   it("makes a backup now, and restores one only after typing RESTORE and your password", async () => {
-    const backup = {
+    const backup: BackupInfo = {
       name: "box3balans-20261027-030000-auto.json.gz.enc",
       sizeBytes: 20480,
       createdAt: "2026-10-27T03:00:00.000Z",
       encrypted: true,
     };
     const api = showPage("/settings", "settings", <SettingsPage />, {
-      "GET /api/backups": {
+      "GET /api/backups": reply<BackupList>({
         dir: "/backups",
         intervalHours: 24,
         keep: 14,
@@ -81,8 +86,8 @@ describe("Settings page", () => {
         passphrase: "file",
         status: {},
         backups: [backup],
-      },
-      "POST /api/backups": { ...backup, name: "box3balans-20261027-120000-manual.json.gz.enc" },
+      }),
+      "POST /api/backups": reply<BackupInfo>({ ...backup, name: "box3balans-20261027-120000-manual.json.gz.enc" }),
       "GET /api/auth/2fa": reply<TwoFactorStatus>({ enabled: true, recoveryCodesLeft: 10 }),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Nu back-up maken" }));
@@ -103,7 +108,7 @@ describe("Settings page", () => {
     fireEvent.click(restore);
     await waitFor(() =>
       expect(sent(api, "POST", `/api/backups/${encodeURIComponent(backup.name)}/restore`)).toEqual([
-        { confirm: "RESTORE", password: "correct horse battery", code: "123456" },
+        { confirm: "RESTORE", password: "correct horse battery", code: "123456" } satisfies BackupRestoreBody,
       ]),
     );
   });

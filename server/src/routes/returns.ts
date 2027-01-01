@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { z } from "zod";
 import { moneyWeightedReturns } from "../domain/assetReturns.js";
 import { BENCHMARKS, type BenchmarkId, benchmarkHistory, getBenchmarkId, setBenchmarkId } from "../domain/benchmark.js";
@@ -16,11 +17,17 @@ import {
 } from "../domain/returns.js";
 import { getCostMethod } from "../domain/settings.js";
 import { staleAfterMs } from "../jobs/scheduler.js";
+import { sends } from "../lib/sent.js";
 import { localToday } from "../lib/time.js";
 import { HistoryService } from "../prices/history.js";
 import { tr } from "../i18n/index.js";
 
 const SERIES_POINTS = 420;
+
+// What choosing the benchmark takes. A type test keeps it equal to the contract's type (test/contract.test.ts).
+export const benchmarkBody = z.object({
+  id: z.enum(["none", ...BENCHMARKS.map((b) => b.id)] as [string, ...string[]]),
+});
 
 /** All-time figures plus annualised versions, or null without history. */
 function allTime(points: HistoryPoint[]) {
@@ -90,7 +97,7 @@ export async function returnRoutes(app: FastifyInstance) {
       byAccount: new Map(portfolio.summary.byAccount.map((a) => [a.accountId, Number(a.valueEur)])),
     });
 
-    return {
+    return sends<Contract.Returns>()({
       benchmark: {
         id: benchmarkId,
         label: bench ? tr(bench.label) : null,
@@ -109,14 +116,12 @@ export async function returnRoutes(app: FastifyInstance) {
         valueEur: a.valueEur,
         return: mw.byAccount.get(a.accountId) ?? { pct: null, annualised: false },
       })),
-    };
+    });
   });
 
   app.put("/benchmark", async (req) => {
-    const { id } = z
-      .object({ id: z.enum(["none", ...BENCHMARKS.map((b) => b.id)] as [string, ...string[]]) })
-      .parse(req.body);
+    const { id } = benchmarkBody.parse(req.body);
     await setBenchmarkId(db, id as BenchmarkId);
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 }

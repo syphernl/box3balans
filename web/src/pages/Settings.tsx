@@ -6,6 +6,15 @@ import {
   get,
   put,
   post,
+  type AppSettings,
+  type AppSettingsBody,
+  type BackupInfo,
+  type BackupList,
+  type BackupPassphrase,
+  type BackupPassphraseBody,
+  type BackupRestoreBody,
+  type BackupRestored,
+  type CostMethod,
   type Ok,
   type PasswordChangeBody,
   type RecoveryCodes,
@@ -14,6 +23,9 @@ import {
   type TwoFactorEnableBody,
   type TwoFactorSetup,
   type TwoFactorStatus,
+  type UpdateCheckBody,
+  type UpdateStatus,
+  type VersionInfo,
 } from "../api";
 import { downloadFile } from "../download";
 import { RefreshButton } from "../components/RefreshButton";
@@ -55,11 +67,6 @@ function applyTheme(theme: Theme) {
   else document.documentElement.dataset.theme = theme;
 }
 
-interface AppSettings {
-  costMethod: "average" | "fifo";
-  language: Lang;
-}
-
 const useSettings = () => useQuery({ queryKey: ["settings"], queryFn: () => get<AppSettings>("/api/settings") });
 
 export function SettingsPage() {
@@ -71,7 +78,7 @@ export function SettingsPage() {
 
   const logout = async () => {
     // Signed out on the server or not (the session may already be gone): this screen signs out.
-    await post("/api/auth/logout").catch(() => undefined);
+    await post<Ok>("/api/auth/logout").catch(() => undefined);
     switchSession(qc, null);
   };
 
@@ -194,7 +201,7 @@ export function SettingsPage() {
 function AboutCard() {
   const version = useQuery({
     queryKey: ["version"],
-    queryFn: () => get<{ version: string; source: string }>("/api/version"),
+    queryFn: () => get<VersionInfo>("/api/version"),
     staleTime: Infinity,
   });
   return (
@@ -238,15 +245,6 @@ function AboutCard() {
   );
 }
 
-interface UpdateStatus {
-  enabled: boolean;
-  current: string;
-  checkedAt?: string;
-  latest?: { version: string; name: string; url: string; publishedAt: string };
-  newer?: boolean | null;
-  error?: string;
-}
-
 /** The opt-in check for a new release: it asks GitHub, so it's off until you turn it on. */
 function UpdateCheck() {
   const qc = useQueryClient();
@@ -268,7 +266,9 @@ function UpdateCheck() {
           className="mt-0.5"
           checked={s.enabled}
           disabled={busy}
-          onChange={(e) => void run(() => put<UpdateStatus>("/api/updates", { enabled: e.target.checked }))}
+          onChange={(e) =>
+            void run(() => put<UpdateStatus, UpdateCheckBody>("/api/updates", { enabled: e.target.checked }))
+          }
         />
         <span>
           {t("Check for new versions")}
@@ -617,9 +617,9 @@ function CostMethodCard() {
   const settings = useSettings();
   const { run, error } = useAction();
 
-  const change = (costMethod: "average" | "fifo") =>
+  const change = (costMethod: CostMethod) =>
     run(async () => {
-      await put("/api/settings", { costMethod });
+      await put<AppSettings, AppSettingsBody>("/api/settings", { costMethod });
       // Every P&L figure depends on it.
       await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "auth" });
     });
@@ -636,7 +636,7 @@ function CostMethodCard() {
           <Select
             id={id}
             value={settings.data?.costMethod ?? "average"}
-            onChange={(e) => change(e.target.value as "average" | "fifo")}
+            onChange={(e) => change(e.target.value as CostMethod)}
             disabled={!settings.data}
           >
             <option value="average">{t("Average cost")}</option>
@@ -653,24 +653,6 @@ function CostMethodCard() {
   );
 }
 
-interface BackupInfo {
-  name: string;
-  sizeBytes: number;
-  createdAt: string;
-  encrypted: boolean;
-}
-
-interface BackupList {
-  dir: string;
-  intervalHours: number;
-  keep: number;
-  encrypted: boolean;
-  // "file": a passphrase Box3balans made; "env": BACKUP_PASSPHRASE.
-  passphrase: "file" | "env" | null;
-  status: { lastSuccessAt?: string; lastErrorAt?: string; lastError?: string };
-  backups: BackupInfo[];
-}
-
 const FALLBACK_LABEL: Record<string, string> = { bitvavo: "Bitvavo", yahoo: "Yahoo", tradegate: "Tradegate" };
 
 /** The app's language; stored on the server, so server messages follow it too. */
@@ -679,7 +661,7 @@ function LanguageField() {
   const { run, error } = useAction();
   const change = (language: Lang) =>
     run(async () => {
-      await put("/api/settings", { language });
+      await put<AppSettings, AppSettingsBody>("/api/settings", { language });
       followLanguage(language);
     });
   return (
@@ -713,7 +695,9 @@ function PassphraseNote() {
   const reveal = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      setShown((await post<{ passphrase: string }>("/api/backups/passphrase", { password })).passphrase);
+      setShown(
+        (await post<BackupPassphrase, BackupPassphraseBody>("/api/backups/passphrase", { password })).passphrase,
+      );
       setPassword("");
     });
   };
@@ -790,15 +774,15 @@ function BackupsCard() {
 
   const restore = async (e: FormEvent) => {
     e.preventDefault();
-    if (!restoring) return;
+    if (!restoring || confirm !== "RESTORE") return;
     setBusy(true);
     setMsg(undefined);
     try {
-      await post(`/api/backups/${encodeURIComponent(restoring)}/restore`, {
+      await post<BackupRestored, BackupRestoreBody>(`/api/backups/${encodeURIComponent(restoring)}/restore`, {
         confirm,
         password,
-        ...(code ? { code } : {}),
-        ...(passphrase ? { passphrase } : {}),
+        code: code || undefined,
+        passphrase: passphrase || undefined,
       });
       // Sessions aren't in backups: sign in again as the restored user.
       switchSession(qc, null);

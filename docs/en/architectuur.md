@@ -61,10 +61,20 @@ flowchart LR
 - **Pages** (`pages/`): one per screen, with TanStack Query for the API's data. The pages show what the server calculated; they don't calculate themselves.
 - **Components** (`components/`, `charts/`): the shared building blocks (`ui.tsx`), the layout with navigation, and the charts (Recharts).
 - **`App.tsx`** handles signing in and the first installation; **`main.tsx`** mounts the app.
-- **`api.ts`** fetches from the API and has the types of its answers. Where the server has the same type, `web/contract/api.ts` checks the copy against it: `npm run typecheck` fails when a field the web expects is gone, renamed or of another type.
+- **`api.ts`** fetches from the API and re-exports the contract's types (see below); pages import them from there.
 - **Texts** are in English in the code and translated with `i18n/nl.ts`.
 - **PDFs** are read in the browser (`pdfText.ts`, pdf.js); only the text goes to the server ([ADR 0009](adr/0009-pdf-lezen-in-de-browser.md)).
 - **The online demo** is the same app, built with `--mode online-demo`: `staticDemo.ts` answers the requests from a recording instead of a server ([ADR 0010](adr/0010-online-demo-zonder-server.md)).
+
+## The API's types (`contract/src`)
+
+What the server sends and what the web app sends along has one type, in the `contract` workspace (package `@box3balans/contract`), with one file per subject ([ADR 0014](adr/0014-api-types-in-een-eigen-workspace.md)). It holds types only, which server and web use with `import type`; it disappears when compiled.
+
+- **The contract describes JSON:** amounts, quantities and dates are strings, as they go over the wire.
+- **Answers:** a route returns what `sends<Contract.X>()(…)` (`server/src/lib/sent.ts`) accepts. That puts the answer, after its conversion to JSON, beside the type: `npm run typecheck` fails when a field from the contract is missing, renamed or of another type. An extra field is allowed. The domain modules don't know the contract and keep their own types.
+- **Bodies:** the server checks a body with zod; a type test in `server/test/contract.test.ts` keeps each schema equal to the type in the contract.
+- **The web app** uses the types through `api.ts`: `get<X>(…)`, `post<X, XBody>(…)`. Page tests type their fake answers with the contract too (`reply<X>`), so a test can't keep a shape the server no longer sends.
+- **Left out:** query strings, downloads (CSV, backups, photos) and what the web app doesn't use.
 
 ## How data flows through it
 

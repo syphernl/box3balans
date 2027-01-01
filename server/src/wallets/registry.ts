@@ -1,6 +1,7 @@
 import { BSC, ankrAdapter } from "./ankr.js";
 import { BITCOIN, LITECOIN, SCRIPT_TYPES, utxoAdapter } from "./bitcoin.js";
 import { cardanoAdapter } from "./cardano.js";
+import { cronosPosAdapter } from "./cronos-pos.js";
 import { dogecoinAdapter } from "./dogecoin.js";
 import { EVM_CHAINS, evmAdapter } from "./evm.js";
 import { solanaAdapter } from "./solana.js";
@@ -24,6 +25,7 @@ export function buildChains(): Record<string, ChainAdapter> {
     xrpAdapter(),
     tronAdapter(),
     cardanoAdapter(),
+    cronosPosAdapter(),
     dogecoinAdapter(),
   ];
   return Object.fromEntries(list.map((c) => [c.id, c]));

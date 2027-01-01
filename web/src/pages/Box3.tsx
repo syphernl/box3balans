@@ -1,7 +1,17 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, put, type Box3Category, type Box3Config, type Box3Overview, type Box3Rates, type Box3Year } from "../api";
+import {
+  get,
+  put,
+  type AccountKind,
+  type Box3Category,
+  type Box3Config,
+  type Box3ConfigBody,
+  type Box3Overview,
+  type Box3Rates,
+  type Box3Year,
+} from "../api";
 import { downloadCsv } from "../csv";
 import { ActualReturnCard, FuturePreviewCard } from "./Box3Actual";
 import { PeildatumCard } from "../components/PeildatumCheck";
@@ -554,7 +564,7 @@ function SituationCard({ y, overview }: { y: Box3Year; overview: Box3Overview })
         debtInterestEur: toApiNumber(f.debtInterestEur, t("Interest paid")) || "0",
         extraReturnEur: toApiNumber(f.extraReturnEur, t("Return on other assets")) || "0",
       };
-      await put("/api/box3/config", {
+      await put<Box3Config, Box3ConfigBody>("/api/box3/config", {
         ...overview.config,
         years: { ...overview.config.years, [String(y.year)]: year },
       });
@@ -842,7 +852,11 @@ function RulesCard({ overview }: { overview: Box3Overview }) {
     try {
       // Per-year inputs are edited elsewhere on the page; keep the latest saved ones.
       const rates = mapRates(cfg.rates, (v, key) => toApiNumber(v, `${key} rate`) || "0");
-      const fresh = await put<Box3Config>("/api/box3/config", { ...cfg, rates, years: overview.config.years });
+      const fresh = await put<Box3Config, Box3ConfigBody>("/api/box3/config", {
+        ...cfg,
+        rates,
+        years: overview.config.years,
+      });
       setCfg({ ...fresh, rates: mapRates(fresh.rates, toInputNumber) });
       await qc.invalidateQueries({ queryKey: ["box3"] });
       setSaved(true);
@@ -875,11 +889,11 @@ function RulesCard({ overview }: { overview: Box3Overview }) {
             <div>
               <h3 className="mb-2 text-sm font-medium">{t("Cash, by account type")}</h3>
               <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
-                {Object.keys(cfg.mapping.cashByAccountKind).map((k) => (
+                {(Object.keys(cfg.mapping.cashByAccountKind) as AccountKind[]).map((k) => (
                   <Fragment key={k}>
                     <span className="text-ink-2">{kindLabel(k)}</span>
                     <CategorySelect
-                      value={cfg.mapping.cashByAccountKind[k]!}
+                      value={cfg.mapping.cashByAccountKind[k]}
                       onChange={(v) =>
                         setCfg({
                           ...cfg,
@@ -902,23 +916,25 @@ function RulesCard({ overview }: { overview: Box3Overview }) {
             <div>
               <h3 className="mb-2 text-sm font-medium">{t("Everything else, by asset class")}</h3>
               <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
-                {Object.keys(cfg.mapping.classCategory).map((k) => (
-                  <Fragment key={k}>
-                    <span className="text-ink-2">{classLabel(k)}</span>
-                    <CategorySelect
-                      value={cfg.mapping.classCategory[k]!}
-                      onChange={(v) =>
-                        setCfg({
-                          ...cfg,
-                          mapping: {
-                            ...cfg.mapping,
-                            classCategory: { ...cfg.mapping.classCategory, [k]: v as Box3Category },
-                          },
-                        })
-                      }
-                    />
-                  </Fragment>
-                ))}
+                {(Object.keys(cfg.mapping.classCategory) as (keyof Box3Config["mapping"]["classCategory"])[]).map(
+                  (k) => (
+                    <Fragment key={k}>
+                      <span className="text-ink-2">{classLabel(k)}</span>
+                      <CategorySelect
+                        value={cfg.mapping.classCategory[k]}
+                        onChange={(v) =>
+                          setCfg({
+                            ...cfg,
+                            mapping: {
+                              ...cfg.mapping,
+                              classCategory: { ...cfg.mapping.classCategory, [k]: v as Box3Category },
+                            },
+                          })
+                        }
+                      />
+                    </Fragment>
+                  ),
+                )}
               </div>
               <h3 className="mb-2 mt-5 text-sm font-medium">{t("Whole-account overrides")}</h3>
               <div className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm">

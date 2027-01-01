@@ -1,4 +1,4 @@
-import type { AccountKind, AccountOwner, AttributionNote, Box3Category, Custody, Person } from "./api";
+import type { AccountKind, AccountOwner, AttributionNote, Box3Category, Custody, Person, YearlyOnlyKind } from "./api";
 import { t } from "./i18n";
 
 const PROVIDER_NAME: Record<string, string> = {
@@ -74,15 +74,20 @@ const kindOrderIsComplete: [Exclude<AccountKind, (typeof KIND_ORDER)[number]>] e
 void kindOrderIsComplete;
 
 /**
- * Kinds only kept as values per year, never with transactions. The server has the same list
- * (YEARLY_ONLY_KIND_LIST in domain/yearly.ts); contract/api.ts checks that the two agree.
+ * Kinds only kept as values per year, never with transactions: the contract's YearlyOnlyKind, which
+ * a type test keeps equal to the server's list (YEARLY_ONLY_KIND_LIST in domain/yearly.ts).
  */
 export const YEARLY_ONLY_KIND_LIST = [
   "property",
   "receivable",
   "debt",
   "insurance",
-] as const satisfies readonly AccountKind[];
+] as const satisfies readonly YearlyOnlyKind[];
+// All of them: tsc fails here if one is missing.
+const yearlyOnlyIsComplete: [Exclude<YearlyOnlyKind, (typeof YEARLY_ONLY_KIND_LIST)[number]>] extends [never]
+  ? true
+  : never = true;
+void yearlyOnlyIsComplete;
 export const YEARLY_ONLY_KINDS: ReadonlySet<AccountKind> = new Set(YEARLY_ONLY_KIND_LIST);
 
 export const categoryLabel = (c: Box3Category | "debt"): string =>

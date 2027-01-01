@@ -29,14 +29,15 @@ const lower = (v: unknown) => (typeof v === "string" ? v.toLowerCase() : "");
 // Per list, which item a query keeps: the same conditions as the server's routes.
 const FILTERS: Record<string, (item: Record<string, unknown>, q: URLSearchParams) => boolean> = {
   "/api/transactions": (tx, q) => {
-    const at = String(tx.occurredAt);
+    // The day on the user's calendar, as the list shows it ("sv-SE" writes it as 2025-01-31).
+    const day = new Date(String(tx.occurredAt)).toLocaleDateString("sv-SE");
     const text = q.get("q")?.trim().toLowerCase();
     return (
       (!q.get("accountId") || tx.accountId === Number(q.get("accountId"))) &&
       (!q.get("assetId") || tx.assetId === Number(q.get("assetId"))) &&
       (!q.get("type") || tx.type === q.get("type")) &&
-      (!q.get("from") || at >= `${q.get("from")}T00:00:00.000Z`) &&
-      (!q.get("to") || at <= `${q.get("to")}T23:59:59.999Z`) &&
+      (!q.get("from") || day >= q.get("from")!) &&
+      (!q.get("to") || day <= q.get("to")!) &&
       (!text || [tx.assetName, tx.assetSymbol, tx.accountName, tx.notes].some((v) => lower(v).includes(text)))
     );
   },

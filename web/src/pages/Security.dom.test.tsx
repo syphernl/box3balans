@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RecoveryCodes, TwoFactorSetup, TwoFactorStatus } from "../api";
+import type {
+  BackupList,
+  BackupPassphrase,
+  RecoveryCodes,
+  TwoFactorSetup,
+  TwoFactorStatus,
+  UpdateCheckBody,
+  UpdateStatus,
+} from "../api";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { SettingsPage } from "./Settings";
@@ -80,7 +88,7 @@ describe("Settings: security", () => {
 
   it("shows the backup passphrase only after your password", async () => {
     const api = showPage("/settings", "settings", <SettingsPage />, {
-      "GET /api/backups": {
+      "GET /api/backups": reply<BackupList>({
         dir: "/backups",
         intervalHours: 24,
         keep: 14,
@@ -88,8 +96,11 @@ describe("Settings: security", () => {
         passphrase: "file",
         status: {},
         backups: [],
-      },
-      "POST /api/backups/passphrase": { passphrase: "K7QX2-MPF9R-ABCDE-FGHJK-LMNPQ-RSTUV" },
+      }),
+      "POST /api/backups/passphrase": reply<BackupPassphrase>({
+        passphrase: "K7QX2-MPF9R-ABCDE-FGHJK-LMNPQ-RSTUV",
+        source: "file",
+      }),
     });
     const password = await screen.findByLabelText("Je wachtwoord");
     const form = password.closest("form")!;
@@ -103,12 +114,12 @@ describe("Settings: security", () => {
   it("turns on the update check and checks now", async () => {
     let on = false;
     const api = showPage("/settings", "settings", <SettingsPage />, {
-      "GET /api/updates": () => ({ enabled: on, current: "0.1.42" }),
-      "PUT /api/updates": (b: { enabled: boolean }) => {
+      "GET /api/updates": reply<UpdateStatus>(() => ({ enabled: on, current: "0.1.42" })),
+      "PUT /api/updates": reply<UpdateStatus, UpdateCheckBody>((b) => {
         on = b.enabled;
         return { enabled: on, current: "0.1.42" };
-      },
-      "POST /api/updates/check": {
+      }),
+      "POST /api/updates/check": reply<UpdateStatus>({
         enabled: true,
         current: "0.1.42",
         checkedAt: "2026-10-27T12:00:00.000Z",
@@ -119,7 +130,7 @@ describe("Settings: security", () => {
           publishedAt: "2026-10-26T20:00:00.000Z",
         },
         newer: false,
-      },
+      }),
     });
     fireEvent.click(await screen.findByLabelText(/Controleren op nieuwe versies/));
     await waitFor(() => expect(sent(api, "PUT", "/api/updates")).toEqual([{ enabled: true }]));

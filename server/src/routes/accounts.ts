@@ -2,7 +2,16 @@ import type * as Contract from "@box3balans/contract";
 import type { FastifyInstance } from "fastify";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { accountKind, accounts, accountYears, metalItems, persons, transactions } from "../db/schema.js";
+import {
+  accountKind,
+  accounts,
+  accountYears,
+  integrations,
+  metalItems,
+  persons,
+  transactions,
+  walletAddresses,
+} from "../db/schema.js";
 import { YEARLY_ONLY_KINDS } from "../domain/yearly.js";
 import { foreignDays, parseBankExport, summarizeExport } from "../import/bank.js";
 import { readYearStatement } from "../import/yearStatement.js";
@@ -168,18 +177,14 @@ export async function accountRoutes(app: FastifyInstance) {
     let tracking = data.tracking ?? before?.tracking ?? "transactions";
     if (YEARLY_ONLY_KINDS.has(kind)) tracking = "yearly";
     if (tracking === "yearly" && before && before.tracking !== "yearly") {
-      const [used] = await db
-        .select({ id: transactions.id })
-        .from(transactions)
-        .where(eq(transactions.accountId, before.id))
-        .limit(1);
-      const [usedItem] = await db
-        .select({ id: metalItems.id })
-        .from(metalItems)
-        .where(eq(metalItems.accountId, before.id))
-        .limit(1);
-      if (used || usedItem)
+      const has = async (
+        table: typeof transactions | typeof metalItems | typeof walletAddresses | typeof integrations,
+      ) => (await db.$count(table, eq(table.accountId, before.id))) > 0;
+      if ((await has(transactions)) || (await has(metalItems)))
         throw new HttpError(409, tr("This account has transactions; add a new account for values per year instead"));
+      // What a connection imports later wouldn't count either.
+      if ((await has(walletAddresses)) || (await has(integrations)))
+        throw new HttpError(409, tr("This account has a connection; add a new account for values per year instead"));
     }
     const owner = data.owner ?? before?.owner ?? "self";
     let ownerChildId = data.ownerChildId !== undefined ? data.ownerChildId : (before?.ownerChildId ?? null);
@@ -307,9 +312,9 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post("/:id/year-statement/contribution", { bodyLimit: 5 * 1024 * 1024 }, async (req) => {
     idParam.parse(req.params);
     const b = yearStatementContributionBody.parse(req.body);
-    // Its answer is checked when the imports move (#121): the web app's type for it, Contribution,
-    // is shared with /api/import/contribution.
-    return pdfContribution({ ...b, avoid: await personalNames(db), version: APP_VERSION });
+    return sends<Contract.PdfContribution>()(
+      pdfContribution({ ...b, avoid: await personalNames(db), version: APP_VERSION }),
+    );
   });
 
   app.delete("/:id", async (req) => {

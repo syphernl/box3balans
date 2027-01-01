@@ -1,7 +1,17 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Integration, IntegrationAdded, IntegrationCreateBody, SyncResult } from "../api";
+import type {
+  Account,
+  Integration,
+  IntegrationAdded,
+  IntegrationCreateBody,
+  SyncResult,
+  WalletAddress,
+  WalletAddressAdded,
+  WalletAddressCreateBody,
+} from "../api";
+import demo from "../test/demo.fixture.json";
 import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ConnectionsPage } from "./Connections";
@@ -31,10 +41,30 @@ const result = (inserted: number): SyncResult => ({
   warnings: [],
 });
 
+/** An account you keep with transactions, and one you keep with values per year. */
+const accountsOf = (kind: Account["kind"]): Account[] => {
+  const base = { ...(demo["/api/accounts"] as Account[])[0]!, kind, provider: null, archived: false };
+  return [
+    { ...base, id: 31, name: "Met transacties", tracking: "transactions" },
+    { ...base, id: 32, name: "Met jaarwaarden", tracking: "yearly" },
+  ];
+};
+
 describe("Wallets page", () => {
+  it("doesn't offer accounts kept with values per year for an address", async () => {
+    showPage("/wallets", "wallets", <WalletsPage />, {
+      "GET /api/wallets": reply<WalletAddress[]>([]),
+      "GET /api/accounts": accountsOf("wallet"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Adres toevoegen/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("option", { name: /Met transacties/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("option", { name: /Met jaarwaarden/ })).toBeNull();
+  });
+
   it("adds an address in a new wallet account and shows what the first import brought in", async () => {
     let added = false;
-    const wallet = {
+    const wallet: WalletAddress = {
       id: 1,
       accountId: 20,
       accountName: "Koude opslag",
@@ -46,15 +76,15 @@ describe("Wallets page", () => {
       enabled: true,
       lastSyncAt: "2026-10-27T10:00:00.000Z",
       lastStatus: "ok",
-      lastResult: { ...result(3), skippedTokens: [], partial: false },
+      lastResult: { ...result(3), skippedTokens: [], pendingTokens: 0, partial: false },
       running: false,
     };
     const api = showPage("/wallets", "wallets", <WalletsPage />, {
-      "GET /api/wallets": () => (added ? [wallet] : []),
-      "POST /api/wallets": () => {
+      "GET /api/wallets": reply<WalletAddress[]>(() => (added ? [wallet] : [])),
+      "POST /api/wallets": reply<WalletAddressAdded, WalletAddressCreateBody>((b) => {
         added = true;
-        return { accountId: 20 };
-      },
+        return { id: 1, accountId: 20, address: b.address, started: true };
+      }),
     });
     fireEvent.click(await screen.findByRole("button", { name: /Adres toevoegen/ }));
     const dialog = await screen.findByRole("dialog");
@@ -72,6 +102,18 @@ describe("Wallets page", () => {
 });
 
 describe("Connections page", () => {
+  it("doesn't offer accounts kept with values per year for a connection", async () => {
+    showPage("/connections", "connections", <ConnectionsPage />, {
+      "GET /api/integrations": reply<Integration[]>([]),
+      "GET /api/accounts": accountsOf("exchange"),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Koppelen/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Bitvavo/ }));
+    expect(await within(dialog).findByRole("option", { name: /Met transacties/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("option", { name: /Met jaarwaarden/ })).toBeNull();
+  });
+
   it("connects an exchange with a read-only key and shows the first sync", async () => {
     let created = false;
     const integration: Integration = {

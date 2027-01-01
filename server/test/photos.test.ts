@@ -51,6 +51,9 @@ describe("metal item photos", () => {
 
     const history = json(await t.api("GET", "/api/activity"));
     expect(history.items[0]).toMatchObject({ entity: "metal_photo", title: "Photo of Krugerrand 1 oz" });
+    // The history can show photos only, as it can every other kind of change.
+    const photos = json(await t.api("GET", "/api/activity?entity=metal_photo"));
+    expect(photos.items.map((e: { entity: string }) => e.entity)).toEqual(["metal_photo"]);
 
     expect((await t.api("DELETE", `/api/metals/photos/${id}`)).statusCode).toBe(200);
     expect(json(await t.api("GET", "/api/metals/overview")).items[0].photoIds).toEqual([]);

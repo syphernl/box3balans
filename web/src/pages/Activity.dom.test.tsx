@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ActivityEntries, ActivityEntry } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { ActivityList, ActivityPage } from "./Activity";
 
@@ -13,7 +15,7 @@ afterEach(() => {
 const sent = (api: ReturnType<typeof showPage>, method: string, url: string) =>
   api.requests.filter((r) => r.method === method && r.url === url).map((r) => r.body);
 
-const entry = (id: number, patch: object = {}) => ({
+const entry = (id: number, patch: Partial<ActivityEntry> = {}): ActivityEntry => ({
   id,
   at: "2026-10-27T10:00:00Z",
   entity: "transaction",
@@ -30,7 +32,7 @@ const itemOf = (title: string) => screen.getByText(title).closest("li")!;
 describe("History", () => {
   it("shows what changed in words: amounts, kinds, yes or no, and links", async () => {
     showPage("/activity", "activity", <ActivityPage />, {
-      "GET /api/activity": {
+      "GET /api/activity": reply<ActivityEntries>({
         total: 2,
         items: [
           entry(1, {
@@ -59,7 +61,7 @@ describe("History", () => {
             },
           }),
         ],
-      },
+      }),
     });
     const sync = within(await waitFor(() => itemOf("Bitcoin 0,5")));
     expect(sync.getByText("door een sync")).toBeTruthy();
@@ -82,7 +84,7 @@ describe("History", () => {
 
   it("writes a transaction's quantity in the number format, like every other amount", async () => {
     showPage("/activity", "activity", <ActivityPage />, {
-      "GET /api/activity": {
+      "GET /api/activity": reply<ActivityEntries>({
         total: 1,
         items: [
           entry(1, {
@@ -91,14 +93,29 @@ describe("History", () => {
             parts: { type: "Storting", quantity: "10000", subject: "EUR · DEGIRO" },
           }),
         ],
-      },
+      }),
     });
     expect(await screen.findByText("Storting 10.000 EUR · DEGIRO")).toBeTruthy();
   });
 
+  it("names a photo of a metal item as such, not by the server's word for it", async () => {
+    showPage("/activity", "activity", <ActivityPage />, {
+      "GET /api/activity": reply<ActivityEntries>({
+        total: 1,
+        items: [entry(6, { entity: "metal_photo", action: "create", title: "Foto van Krugerrand" })],
+      }),
+    });
+    const item = within(await waitFor(() => itemOf("Foto van Krugerrand")));
+    expect(item.getByText("Foto van een edelmetaalstuk")).toBeTruthy();
+    expect(item.queryByText("metal_photo")).toBeNull();
+  });
+
   it("restores a deleted transaction", async () => {
     const api = showPage("/activity", "activity", <ActivityPage />, {
-      "GET /api/activity": { total: 1, items: [entry(5, { action: "delete", title: "ASML 3", restorable: true })] },
+      "GET /api/activity": reply<ActivityEntries>({
+        total: 1,
+        items: [entry(5, { action: "delete", title: "ASML 3", restorable: true })],
+      }),
     });
     const item = within(await waitFor(() => itemOf("ASML 3")));
     expect(item.getByText("Verwijderd")).toBeTruthy();
@@ -110,10 +127,11 @@ describe("History", () => {
     let calls = 0;
     const api = showPage("/activity", "activity", <ActivityPage />, {
       // 51 changes: a first page of 50, then the last one.
-      "GET /api/activity": () =>
+      "GET /api/activity": reply<ActivityEntries>(() =>
         calls++ === 0
           ? { total: 51, items: Array.from({ length: 50 }, (_, i) => entry(i + 1)) }
           : { total: 51, items: [entry(51, { title: "The oldest" })] },
+      ),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Oudere tonen" }));
     expect(await screen.findByText("The oldest")).toBeTruthy();
@@ -126,11 +144,13 @@ describe("History", () => {
   });
 
   it("says when nothing was recorded, in full or as part of a record's page", async () => {
-    showPage("/activity", "activity", <ActivityPage />, { "GET /api/activity": { total: 0, items: [] } });
+    showPage("/activity", "activity", <ActivityPage />, {
+      "GET /api/activity": reply<ActivityEntries>({ total: 0, items: [] }),
+    });
     expect(await screen.findByText("Nog niets vastgelegd")).toBeTruthy();
     cleanup();
     showPage("/accounts", "accounts", <ActivityList entity="account" entityId={7} compact />, {
-      "GET /api/activity": { total: 0, items: [] },
+      "GET /api/activity": reply<ActivityEntries>({ total: 0, items: [] }),
     });
     expect(await screen.findByText("Geen wijzigingen vastgelegd.")).toBeTruthy();
   });

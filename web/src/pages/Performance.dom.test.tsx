@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Performance, RealizedRow } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import demo from "../test/demo.fixture.json";
 import { PerformancePage } from "./Performance";
@@ -22,8 +24,8 @@ const sale = (
   p: string,
   c: string,
   g: string,
-  kind = "sale",
-) => ({
+  kind: RealizedRow["kind"] = "sale",
+): RealizedRow => ({
   kind,
   txId,
   date,
@@ -38,15 +40,16 @@ const sale = (
   physical: false,
 });
 
-// The demo household's performance, with three realized rows over two years instead of its one.
-const performance = {
-  ...demo["/api/performance"],
+// The demo household's performance (recorded, so not checked), with three realized rows over two years
+// instead of its one.
+const performance = reply<Performance>({
+  ...(demo["/api/performance"] as Performance),
   realized: [
     sale(31, "2025-03-04", "ASML Holding", "ASML", "DEGIRO", "2", "1400.00", "1300.50", "99.50"),
     sale(22, "2024-11-20", "Bitcoin", "BTC", "Ledger", "0.0001", "6.10", "2.00", "4.10", "fee"),
     sale(8, "2024-07-11", "ASML Holding", "ASML", "DEGIRO", "3", "2938.00", "1950.75", "987.25"),
   ],
-};
+});
 
 function show(path = "/performance") {
   return showPage(path, "performance", <PerformancePage />, { "GET /api/performance": performance });

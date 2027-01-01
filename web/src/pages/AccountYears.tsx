@@ -11,6 +11,8 @@ import {
   type AccountYearsBody,
   type BankImport,
   type BankImportBody,
+  type LeegwaardeTables,
+  type PdfContribution,
   type YearField,
   type YearStatement,
   type YearStatementBody,
@@ -19,7 +21,7 @@ import {
 import { Alert, AmountInput, Badge, Button, Field, Modal, Select, Spinner } from "../components/ui";
 import { readText } from "../files";
 import { type PdfPage, readPdf } from "../pdfText";
-import { type Contribution, ShareFormat } from "../components/ShareFormat";
+import { ShareFormat } from "../components/ShareFormat";
 import { countryName, eur, eurPrice, toApiNumber, toInputNumber } from "../format";
 import { t, tn } from "../i18n";
 import { useInvalidateAll } from "../queries";
@@ -75,8 +77,6 @@ const zeroBlank = (v: string) => (Number(v) === 0 ? "" : toInputNumber(String(Nu
 
 /** A year's values from a bank export or year statement; what's left out stays as it is. */
 type Picked = { year: number } & Partial<Record<YearField, string | null>>;
-
-type LeegwaardeTables = { fromYear: number; bands: { upToRentPct: number; valuePct: number }[] }[];
 
 /**
  * The leegwaarderatio: a let home counts at this share of its WOZ value. A preview: the tables come
@@ -652,7 +652,7 @@ function YearStatementPanel({
           provider={account.provider ?? ""}
           waitFor={shown.some(({ r }) => r.on) ? undefined : t("Tick the right values above first.")}
           make={({ provider, hint, replace }) =>
-            post<Contribution, YearStatementContributionBody>(
+            post<PdfContribution, YearStatementContributionBody>(
               `/api/accounts/${account.id}/year-statement/contribution`,
               {
                 pages,

@@ -22,7 +22,7 @@ Box3balans keeps track of your **box 3** (the Dutch tax on savings and investmen
 ## What it does
 
 - **Overview:** wealth over time, the split across asset classes, positions and accounts, and per position the cost price and the realised and unrealised result.
-- **Transactions** by hand, via a **CSV import** from almost any broker or exchange (exports from DEGIRO, Bitvavo, Crypto.com, eToro, Rabobank Beleggen, Trade Republic, Trading 212, Lightyear and Scalable Capital, among others, are recognised by themselves), via **connections** with Bitvavo, Kraken, Coinbase, Bitpanda, Bitstamp, Bybit and Interactive Brokers, and for **wallets** by address: Bitcoin, Ethereum and L2s, BNB Chain, Solana, Cardano, Dogecoin, Litecoin, XRP and Tron.
+- **Transactions** by hand, via a **CSV import** from almost any broker or exchange (exports from DEGIRO, Bitvavo, Crypto.com, eToro, Rabobank Beleggen, Trade Republic, Trading 212, Lightyear and Scalable Capital, among others, are recognised by themselves), via **connections** with Bitvavo, Kraken, Coinbase, Bitpanda, Bitstamp, Bybit and Interactive Brokers, and for **wallets** by address: Bitcoin, Ethereum and L2s, BNB Chain, Solana, Cardano, Dogecoin, Litecoin, XRP, Tron and Cronos POS.
 - **Precious metal:** coins and bars with weight, purity, photos and a printable inventory (for example for your home contents insurance).
 - **Returns:** time- and money-weighted return against a benchmark, a cost overview and expected dividends.
 - **Box 3 for your whole household:** you, your fiscal partner and minor children; savings accounts, investments, a second or let home, money lent to others and debts. Per account you track transactions, or only the value on 1 January, which you can also have taken from your bank's export. Per year the deemed-return system (with the Belastingdienst's rounding), your **actual return** for the rebuttal scheme (tegenbewijsregeling), an overview **for the tax return** in the order you fill it in, and a preview of the system proposed from 2029. A start wizard gets you going in four steps.
@@ -261,7 +261,7 @@ Which file to choose per bank, and how to track providers without a usable expor
 
 #### Annual statement as PDF
 
-For every account with values per year, except a home, _Read a year statement (PDF)_ reads the annual statement of your bank, broker or platform. The PDF is read in your browser and not stored ([ADR 0009](docs/en/adr/0009-pdf-lezen-in-de-browser.md)). The annual statements of ING and Ayvens Bank and Goldrepublic's account statement are recognised; for other providers Box3balans offers the amounts next to a reference date or a word such as _beginwaarde_, and you tick what's right yourself. More: [Bringing data in](docs/en/importeren.md#annual-statement-as-pdf).
+For every account with values per year, except a home, _Read a year statement (PDF)_ reads the annual statement of your bank, broker or platform. The PDF is read in your browser and not stored ([ADR 0009](docs/en/adr/0009-pdf-lezen-in-de-browser.md)). The annual statements of ING, Rabobank and Ayvens Bank and Goldrepublic's account statement are recognised; for other providers Box3balans offers the amounts next to a reference date or a word such as _beginwaarde_, and you tick what's right yourself. More: [Bringing data in](docs/en/importeren.md#annual-statement-as-pdf).
 
 **Help recognise a statement or export.** If Box3balans doesn't know your annual statement or your broker's CSV yet, _Help others read this …_ makes a file to share, without your data:
 
@@ -282,7 +282,7 @@ Read-only **connections** fetch your history by themselves and compare the balan
 
 ### Wallets (self-custody, by address)
 
-**Wallets** follows addresses read-only via public block explorers: Bitcoin (including xpub), Ethereum and L2s, BNB Chain (with a free Ankr key), Solana, Cardano, Dogecoin, Litecoin, XRP and Tron. Box3balans never asks for your seed phrase or private keys. Per chain what's read, and how a sync works: see [Bringing data in](docs/en/importeren.md#wallets-self-custody-by-address).
+**Wallets** follows addresses read-only via public block explorers: Bitcoin (including xpub), Ethereum and L2s, BNB Chain (with a free Ankr key), Solana, Cardano, Dogecoin, Litecoin, XRP, Tron and Cronos POS. Box3balans never asks for your seed phrase or private keys. Per chain what's read, and how a sync works: see [Bringing data in](docs/en/importeren.md#wallets-self-custody-by-address).
 
 ### Box 3
 

@@ -1,51 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { get, put } from "../api";
+import { get, put, type BenchmarkBody, type Ok, type Returns } from "../api";
 import { Alert, Card, Empty, Spinner, Stat, Swatch, Tabs, cx } from "../components/ui";
 import { date, eur, getLocale, pct } from "../format";
 import { t } from "../i18n";
 import { kindLabel } from "../labels";
-
-interface PeriodReturn {
-  from: string;
-  to: string;
-  startEur: number;
-  endEur: number;
-  flowsEur: number;
-  resultEur: number;
-  twrPct: number | null;
-  mwrPct: number | null;
-}
-
-interface AllTime extends PeriodReturn {
-  years: number;
-  twrAnnualPct: number | null;
-  xirrPct: number | null;
-}
-
-export interface MoneyWeighted {
-  pct: number | null;
-  annualised: boolean;
-}
-
-export interface Returns {
-  benchmark: { id: string; label: string | null; options: { id: string; label: string }[] };
-  allTime: AllTime | null;
-  ytd: PeriodReturn | null;
-  benchmarkAllTime: AllTime | null;
-  years: (PeriodReturn & { year: number; benchmark: PeriodReturn | null })[];
-  series: {
-    day: string;
-    valueEur: number;
-    netInvestedEur: number;
-    benchmarkEur: number | null;
-    twrIndex: number;
-    benchmarkIndex: number | null;
-  }[];
-  byKey: Record<string, MoneyWeighted>;
-  byAccount: { accountId: number; name: string; kind: string; valueEur: string; return: MoneyWeighted }[];
-}
 
 export const useReturns = () => useQuery({ queryKey: ["returns"], queryFn: () => get<Returns>("/api/returns") });
 
@@ -235,7 +195,7 @@ export function ReturnsView() {
   const choose = async (id: string) => {
     setSaving(true);
     try {
-      await put("/api/returns/benchmark", { id });
+      await put<Ok, BenchmarkBody>("/api/returns/benchmark", { id });
       await qc.invalidateQueries({ queryKey: ["returns"] });
     } finally {
       setSaving(false);

@@ -1,9 +1,33 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, del, downloadHref, get, post, type StatementBody, type StatementCheck, type TxType } from "../api";
+import {
+  ApiError,
+  del,
+  downloadHref,
+  get,
+  post,
+  type CommitBody,
+  type CommitResult,
+  type ContributionBody,
+  type CsvContribution,
+  type CsvType,
+  type ImportField,
+  type ImportMapping,
+  type Ok,
+  type PastImport,
+  type Plan,
+  type PlanBody,
+  type PlannedRow,
+  type PresetBody,
+  type RowStatus,
+  type StatementBody,
+  type StatementCheck,
+  type Upload,
+  type UploadBody,
+} from "../api";
 import { StatementCheckCard, statementKey } from "../components/StatementCheck";
-import { type Contribution, ShareFormat } from "../components/ShareFormat";
+import { ShareFormat } from "../components/ShareFormat";
 import {
   type Described,
   Alert,
@@ -29,130 +53,13 @@ import { t, tj, tn } from "../i18n";
 
 // ---- Types mirroring /api/import ----
 
-type Field =
-  | "date"
-  | "time"
-  | "type"
-  | "symbol"
-  | "isin"
-  | "name"
-  | "assetType"
-  | "quantity"
-  | "price"
-  | "total"
-  | "currency"
-  | "fee"
-  | "amount"
-  | "tax"
-  | "notes"
-  | "id";
-type CsvType = Exclude<TxType, "transfer_in" | "transfer_out">;
 const isPdf = (f: File | null | undefined) => !!f && (f.type === "application/pdf" || /\.pdf$/i.test(f.name));
 
 const CSV_TYPES: CsvType[] = ["buy", "sell", "deposit", "withdrawal", "dividend", "reward", "fee", "split"];
 
-interface Mapping {
-  skipRows: number;
-  delimiter: "," | ";" | "\t" | "|" | null;
-  decimal: "auto" | "." | ",";
-  dateOrder: "auto" | "YMD" | "DMY" | "MDY";
-  columns: Record<Field, number | null>;
-  typeMode: "column" | "fixed" | "sign";
-  fixedType: CsvType;
-  typeValues: Record<string, CsvType | "skip">;
-  assetKind: "auto" | "security" | "crypto" | "metal";
-  defaultCurrency: string;
-  feeCurrency: "trade" | "EUR";
-  settleCash: boolean;
-  assetOverrides: Record<string, number>;
-}
-
-type RowStatus = "new" | "duplicate" | "deleted" | "possible-duplicate" | "skipped" | "error";
-
-interface PlannedRow {
-  line: number;
-  status: RowStatus;
-  message?: string;
-  duplicateOf?: number;
-  date?: string;
-  type?: CsvType;
-  assetKey?: string;
-  quantity?: string;
-  price?: string;
-  currency?: string;
-  fee?: string;
-  amount?: string;
-  tax?: string;
-  notes?: string;
-}
-
-interface Plan {
-  headers: string[];
-  sample: string[][];
-  detected: { delimiter: string; decimal: "." | ","; dateOrder: "YMD" | "DMY" | "MDY" };
-  typeValues: { value: string; count: number }[];
-  rows: PlannedRow[];
-  assets: {
-    key: string;
-    label: string;
-    rows: number;
-    match: {
-      id: number;
-      symbol: string;
-      name: string;
-      assetClass: string;
-      priceSource: string;
-      priceRef: string | null;
-    };
-    overridden: boolean;
-  }[];
-  summary: Record<RowStatus, number>;
-  warnings: string[];
-  // Checks that came out right, such as a statement's opening balance.
-  checks?: string[];
-}
-
-interface Upload {
-  uploadId: string;
-  fileName: string;
-  mapping?: Mapping;
-  preset?: string | null;
-  // Read with a format another user shared (server/src/import/formats/shared.ts).
-  shared?: { provider: string; export: string };
-  // A known export (DEGIRO, Bitvavo …), converted to the Box3balans template.
-  format?: { id: string; label: string; rows: number; tested: boolean } | null;
-  // Not transactions but a statement of positions on a day (DEGIRO's portfolio export).
-  statement?: {
-    label: string;
-    positions: number;
-    currencies: string[];
-    day?: string | null;
-    source?: "degiro-portfolio" | "ing-portfolio";
-  };
-}
-
-interface CommitResult {
-  importId: number | null;
-  inserted: number;
-  skipped: number;
-  newAssets: string[];
-  warnings: string[];
-  transfersMatched: number;
-}
-
-interface PastImport {
-  id: number;
-  accountName: string;
-  fileName: string;
-  rows: number;
-  inserted: number;
-  remaining: number;
-  createdAt: string;
-}
-
 // ---- Labels ----
 
-const FIELD_INFO: { field: Exclude<Field, "type">; label: string; hint?: string }[] = [
+const FIELD_INFO: { field: Exclude<ImportField, "type">; label: string; hint?: string }[] = [
   { field: "date", label: t("Date"), hint: t("Date, or date and time") },
   { field: "time", label: t("Time"), hint: t("Only when the time has its own column") },
   { field: "symbol", label: t("Symbol / ticker"), hint: t("e.g. IWDA or BTC; a currency code for cash rows") },
@@ -284,7 +191,7 @@ export function ImportPage() {
     : null;
   const [accountId, setAccountId] = useState("");
   const [upload, setUpload] = useState<Upload | null>(null);
-  const [mapping, setMapping] = useState<Mapping | null>(null);
+  const [mapping, setMapping] = useState<ImportMapping | null>(null);
   const [include, setInclude] = useState<Set<number>>(new Set());
   const [result, setResult] = useState<CommitResult | null>(null);
   const [error, setError] = useState<string>();
@@ -309,7 +216,7 @@ export function ImportPage() {
       // A PDF statement is read here in the browser; only its text goes to the server.
       const pdf = isPdf(picked);
       const content = pdf ? (await readPdf(picked)).map((p) => p.text).join("\f") : await readText(picked);
-      const up = await post<Upload>("/api/import/upload", { fileName: picked.name, content, raw, pdf });
+      const up = await post<Upload, UploadBody>("/api/import/upload", { fileName: picked.name, content, raw, pdf });
       setUpload(up);
       setMapping(up.mapping ?? null);
       // A portfolio statement belongs to the broker account it came from, when there's just one.
@@ -327,10 +234,11 @@ export function ImportPage() {
   const plan = useQuery({
     queryKey: ["import-preview", upload?.uploadId, accountId, JSON.stringify(debounced)],
     queryFn: () =>
-      post<Plan>("/api/import/preview", {
+      post<Plan, PlanBody>("/api/import/preview", {
         uploadId: upload!.uploadId,
         accountId: Number(accountId),
-        mapping: debounced,
+        // The query only runs with one (enabled).
+        mapping: debounced!,
       }),
     enabled: !!upload && !!accountId && !!debounced && !result,
     placeholderData: (prev) => prev,
@@ -343,7 +251,7 @@ export function ImportPage() {
     setBusy(true);
     setError(undefined);
     try {
-      const r = await post<CommitResult>("/api/import/commit", {
+      const r = await post<CommitResult, CommitBody>("/api/import/commit", {
         uploadId: upload.uploadId,
         accountId: Number(accountId),
         mapping,
@@ -522,7 +430,7 @@ export function ImportPage() {
                   kind="csv"
                   provider={account?.provider ?? ""}
                   make={({ provider, hint, replace }) =>
-                    post<Contribution>("/api/import/contribution", {
+                    post<CsvContribution, ContributionBody>("/api/import/contribution", {
                       uploadId: upload.uploadId,
                       accountId: Number(accountId),
                       mapping,
@@ -584,13 +492,14 @@ function MappingCard({
   plan,
   uploadHeaders,
 }: {
-  mapping: Mapping;
-  setMapping: (m: Mapping) => void;
+  mapping: ImportMapping;
+  setMapping: (m: ImportMapping) => void;
   plan: Plan | undefined;
   uploadHeaders: string[];
 }) {
-  const set = <K extends keyof Mapping>(k: K, v: Mapping[K]) => setMapping({ ...mapping, [k]: v });
-  const setCol = (f: Field, v: number | null) => setMapping({ ...mapping, columns: { ...mapping.columns, [f]: v } });
+  const set = <K extends keyof ImportMapping>(k: K, v: ImportMapping[K]) => setMapping({ ...mapping, [k]: v });
+  const setCol = (f: ImportField, v: number | null) =>
+    setMapping({ ...mapping, columns: { ...mapping.columns, [f]: v } });
   const headers = plan?.headers ?? uploadHeaders;
   const sample = plan?.sample ?? [];
   const [showAll, setShowAll] = useState(false);
@@ -604,7 +513,7 @@ function MappingCard({
   );
 
   const savePreset = async () => {
-    await post("/api/import/presets", { name: presetName.trim(), headers, mapping });
+    await post<Ok, PresetBody>("/api/import/presets", { name: presetName.trim(), headers, mapping });
     setSaved(presetName.trim());
     setPresetName("");
   };
@@ -650,7 +559,7 @@ function MappingCard({
             <Select
               id={id}
               value={mapping.typeMode}
-              onChange={(e) => set("typeMode", e.target.value as Mapping["typeMode"])}
+              onChange={(e) => set("typeMode", e.target.value as ImportMapping["typeMode"])}
             >
               <option value="column">{t("A column")}</option>
               <option value="fixed">{t("Same for every row")}</option>
@@ -743,7 +652,7 @@ function MappingCard({
             <Select
               id={id}
               value={mapping.assetKind}
-              onChange={(e) => set("assetKind", e.target.value as Mapping["assetKind"])}
+              onChange={(e) => set("assetKind", e.target.value as ImportMapping["assetKind"])}
             >
               <option value="auto">{t("Automatic")}</option>
               <option value="security">{t("Stocks and ETFs")}</option>
@@ -791,7 +700,7 @@ function MappingCard({
             <Select
               id={id}
               value={mapping.delimiter ?? ""}
-              onChange={(e) => set("delimiter", (e.target.value || null) as Mapping["delimiter"])}
+              onChange={(e) => set("delimiter", (e.target.value || null) as ImportMapping["delimiter"])}
             >
               <option value="">{t("Automatic")}</option>
               <option value=",">{t("Comma")}</option>
@@ -806,7 +715,7 @@ function MappingCard({
             <Select
               id={id}
               value={mapping.decimal}
-              onChange={(e) => set("decimal", e.target.value as Mapping["decimal"])}
+              onChange={(e) => set("decimal", e.target.value as ImportMapping["decimal"])}
             >
               <option value="auto">{t("Automatic")}</option>
               <option value=",">{t("Comma (1.234,56)")}</option>
@@ -819,7 +728,7 @@ function MappingCard({
             <Select
               id={id}
               value={mapping.dateOrder}
-              onChange={(e) => set("dateOrder", e.target.value as Mapping["dateOrder"])}
+              onChange={(e) => set("dateOrder", e.target.value as ImportMapping["dateOrder"])}
             >
               <option value="auto">{t("Automatic")}</option>
               <option value="DMY">{t("Day-month-year")}</option>
@@ -909,8 +818,8 @@ function ReviewCard({
   plan: Plan | undefined;
   loading: boolean;
   error?: string;
-  mapping: Mapping;
-  setMapping: (m: Mapping) => void;
+  mapping: ImportMapping;
+  setMapping: (m: ImportMapping) => void;
   include: Set<number>;
   setInclude: (s: Set<number>) => void;
 }) {

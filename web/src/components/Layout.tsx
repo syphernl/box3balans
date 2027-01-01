@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { get, type User } from "../api";
+import { get, type User, type VersionInfo } from "../api";
 import { AttentionBadge } from "./AttentionBadge";
 import { Alert, Spinner, cx } from "./ui";
 import { t, tj } from "../i18n";
@@ -51,7 +51,7 @@ export function Layout({ user, demo }: { user: User; demo?: boolean }) {
   const inBar = MOBILE_BAR.some((p) => isCurrent(p, pathname));
   const version = useQuery({
     queryKey: ["version"],
-    queryFn: () => get<{ version: string; source: string }>("/api/version"),
+    queryFn: () => get<VersionInfo>("/api/version"),
     staleTime: Infinity,
   });
   return (

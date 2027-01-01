@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { VersionInfo } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
-import { type Contribution, ShareFormat } from "./ShareFormat";
+import type { CsvContribution, PdfContribution } from "../api";
+import { ShareFormat } from "./ShareFormat";
 
 /** Sharing a file's format without its data (ADR 0012). */
 afterEach(() => {
@@ -10,9 +13,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const csv = (replace: string[]): Contribution => ({
+const csv = (replace: string[]): CsvContribution => ({
   fileName: "formaat-voorbeeldbank.json",
-  file: { sample: "Datum;Omschrijving;Bedrag\n2025-03-01;Fonds A;12,50\n" },
+  file: { box3balans: "csv-format", sample: "Datum;Omschrijving;Bedrag\n2025-03-01;Fonds A;12,50\n" },
   lines: { file: 40, sample: 3 },
   kept: [
     { kind: "header", value: "Datum", count: 1, replaced: replace.includes("header:Datum") },
@@ -25,7 +28,7 @@ describe("sharing a format", () => {
   it("makes the file, lets you replace what stays from yours, and downloads exactly what it shows", async () => {
     const make = vi.fn(async ({ replace }: { provider: string; hint: string; replace: string[] }) => csv(replace));
     showPage("/import", "import", <ShareFormat kind="csv" make={make} />, {
-      "GET /api/version": { version: "0.1.42", source: "https://example.org/box3balans" },
+      "GET /api/version": reply<VersionInfo>({ version: "0.1.42", source: "https://example.org/box3balans" }),
     });
     const card = (await screen.findByRole("heading", { name: "Help anderen dit bestand in te lezen" })).closest(
       "section",
@@ -70,9 +73,9 @@ describe("sharing a format", () => {
   });
 
   it("shows a statement's pages, keeps common words apart, and says what it waits for", async () => {
-    const make = vi.fn(async (): Promise<Contribution> => ({
+    const make = vi.fn(async (): Promise<PdfContribution> => ({
       fileName: "formaat-bank.json",
-      file: { pages: [{ page: 1, text: "Jaaroverzicht 2025\nSaldo 1 januari 1.234,56" }] },
+      file: { box3balans: "pdf-statement", pages: [{ page: 1, text: "Jaaroverzicht 2025\nSaldo 1 januari 1.234,56" }] },
       kept: [
         { kind: "word", value: "Jaaroverzicht", count: 1, replaced: false },
         { kind: "word", value: "saldo", count: 1, replaced: false, common: true },

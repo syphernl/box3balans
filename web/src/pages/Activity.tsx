@@ -1,48 +1,31 @@
 import { useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { get, post } from "../api";
+import {
+  get,
+  post,
+  type ActivityEntries,
+  type ActivityEntity,
+  type ActivityEntry,
+  type ActivityRestored,
+} from "../api";
 import { Alert, Badge, Button, Card, Empty, PageHeader, Spinner, Tabs } from "../components/ui";
 import { TX_LABEL, date, eur, exactNum, num, relativeTime } from "../format";
 import { useInvalidateAll } from "../queries";
 import { dateLocale, t } from "../i18n";
 
-export type Entity =
-  | "transaction"
-  | "asset"
-  | "account"
-  | "account_years"
-  | "person"
-  | "metal_item"
-  | "import"
-  | "integration"
-  | "wallet_address";
-
-interface Entry {
-  id: number;
-  at: string;
-  entity: Entity;
-  entityId: number;
-  action: "create" | "update" | "delete";
-  title: string;
-  // A transaction's title in parts, so its quantity is written in the number format.
-  parts?: { type: string; quantity: string | null; subject: string };
-  via?: string;
-  changes: { fields: { field: string; from: unknown; to: unknown }[]; flags: string[] } | null;
-  restorable: boolean;
-}
-
-const titleOf = (e: Entry) =>
+const titleOf = (e: ActivityEntry) =>
   e.parts
     ? [e.parts.type, e.parts.quantity && exactNum(e.parts.quantity), e.parts.subject].filter(Boolean).join(" ")
     : e.title;
 
-const ENTITY_LABEL: Record<Entity, string> = {
+const ENTITY_LABEL: Record<ActivityEntity, string> = {
   transaction: t("Transaction"),
   asset: t("Asset"),
   account: t("Account"),
   account_years: t("Values per year"),
   person: t("Household"),
   metal_item: t("Metal item"),
+  metal_photo: t("Photo of a metal item"),
   import: t("CSV import"),
   integration: t("Connection"),
   wallet_address: t("Wallet address"),
@@ -101,7 +84,7 @@ const FLAG_LABEL: Record<string, string> = {
   transferUndoneByImport: t("Transfer undone by undoing an import"),
 };
 
-const ACTION: Record<Entry["action"], { label: string; tone: "accent" | "neutral" | "danger" }> = {
+const ACTION: Record<ActivityEntry["action"], { label: string; tone: "accent" | "neutral" | "danger" }> = {
   create: { label: t("Added"), tone: "accent" },
   update: { label: t("Changed"), tone: "neutral" },
   delete: { label: t("Deleted"), tone: "danger" },
@@ -163,7 +146,15 @@ function value(field: string, v: unknown): string {
 const PAGE = 50;
 
 /** History entries, newest first; filtered to one entity type or a single record. */
-export function ActivityList({ entity, entityId, compact }: { entity?: Entity; entityId?: number; compact?: boolean }) {
+export function ActivityList({
+  entity,
+  entityId,
+  compact,
+}: {
+  entity?: ActivityEntity;
+  entityId?: number;
+  compact?: boolean;
+}) {
   const qc = useQueryClient();
   const invalidate = useInvalidateAll();
   const [error, setError] = useState<string>();
@@ -172,7 +163,7 @@ export function ActivityList({ entity, entityId, compact }: { entity?: Entity; e
   if (entityId) params.set("entityId", String(entityId));
   const list = useInfiniteQuery({
     queryKey: ["activity", params.toString()],
-    queryFn: ({ pageParam }) => get<{ total: number; items: Entry[] }>(`/api/activity?${params}&offset=${pageParam}`),
+    queryFn: ({ pageParam }) => get<ActivityEntries>(`/api/activity?${params}&offset=${pageParam}`),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + p.items.length, 0);
@@ -180,10 +171,10 @@ export function ActivityList({ entity, entityId, compact }: { entity?: Entity; e
     },
   });
 
-  const restore = async (e: Entry) => {
+  const restore = async (e: ActivityEntry) => {
     setError(undefined);
     try {
-      await post(`/api/activity/${e.id}/restore`);
+      await post<ActivityRestored>(`/api/activity/${e.id}/restore`);
       void invalidate();
       await qc.invalidateQueries({ queryKey: ["activity"] });
     } catch (err) {
@@ -269,7 +260,7 @@ export function ActivityList({ entity, entityId, compact }: { entity?: Entity; e
   );
 }
 
-const FILTERS: { value: "all" | Entity; label: string }[] = [
+const FILTERS: { value: "all" | ActivityEntity; label: string }[] = [
   { value: "all", label: t("Everything") },
   { value: "transaction", label: t("Transactions") },
   { value: "metal_item", label: t("Metals") },
@@ -281,7 +272,7 @@ const FILTERS: { value: "all" | Entity; label: string }[] = [
 ];
 
 export function ActivityPage() {
-  const [filter, setFilter] = useState<"all" | Entity>("all");
+  const [filter, setFilter] = useState<"all" | ActivityEntity>("all");
   return (
     <>
       <PageHeader

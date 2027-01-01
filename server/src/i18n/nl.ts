@@ -285,6 +285,10 @@ export const NL: Record<string, string> = {
   "This transaction is not part of a transfer": "Deze transactie hoort niet bij een overboeking",
   // routes/wallets.ts
   "Unknown account": "Onbekende rekening",
+  "This account has a connection; add a new account for values per year instead":
+    "Deze rekening heeft een koppeling; voeg voor waarden per jaar een nieuwe rekening toe",
+  "This account is kept with values per year; choose or create another account":
+    "Deze rekening houd je bij met waarden per jaar; kies een andere rekening of maak een nieuwe",
   "A sync is already running": "Er loopt al een sync",
   "Wait for the running sync to finish": "Wacht tot de lopende sync klaar is",
   "Unsupported chain {chain}": "Blockchain {chain} wordt niet ondersteund",
@@ -463,6 +467,9 @@ export const NL: Record<string, string> = {
     "{n} token nog niet herkend (limiet van CoinGecko); die wordt bij de volgende sync toegevoegd.",
   "{n} tokens not identified yet (CoinGecko rate limit); they are added on the next sync.":
     "{n} tokens nog niet herkend (limiet van CoinGecko); die worden bij de volgende sync toegevoegd.",
+  // wallets/cronos-pos.ts
+  "cro1… address": "cro1…-adres",
+  "Not a valid Cronos POS address (starts with cro1)": "Geen geldig Cronos POS-adres (begint met cro1)",
   // wallets/solana.ts
   "Solana wallet address (base58)": "Solana-walletadres (base58)",
   "Not a valid Solana address": "Geen geldig Solana-adres",
@@ -486,6 +493,15 @@ export const NL: Record<string, string> = {
   "Rabobank Beleggen transactions": "Rabobank Beleggen mutaties",
   "Other lines (corporate actions, product changes)": "Overige regels (corporate actions, productwijzigingen)",
   "Trade Republic transactions": "Trade Republic transacties",
+  "Trade Republic transaction export": "Trade Republic transactie-export",
+  "Dividends taken back": "Teruggedraaid dividend",
+  "Shares moved within Trade Republic": "Aandelen verplaatst binnen Trade Republic",
+  "Shares moved within Trade Republic don't add up to zero for {names}. Check how many you hold.":
+    "Aandelen die binnen Trade Republic zijn verplaatst, tellen niet op tot nul voor {names}. Controleer hoeveel je er hebt.",
+  "{n} line that changes shares in another way (a split, a free share, a bond paid back) was left out. Check your shares and cash, and add it by hand.":
+    "{n} regel die je stukken op een andere manier verandert (een splitsing, een gratis aandeel, een afgeloste obligatie) is weggelaten. Controleer je stukken en je geld, en voeg hem met de hand toe.",
+  "{n} lines that change shares in another way (a split, a free share, a bond paid back) were left out. Check your shares and cash, and add them by hand.":
+    "{n} regels die je stukken op een andere manier veranderen (een splitsing, een gratis aandeel, een afgeloste obligatie) zijn weggelaten. Controleer je stukken en je geld, en voeg ze met de hand toe.",
   "Trading 212 history": "Trading 212 geschiedenis",
   "Lightyear transactions": "Lightyear transacties",
   "Scalable Capital transactions": "Scalable Capital transacties",

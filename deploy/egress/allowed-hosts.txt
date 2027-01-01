@@ -34,6 +34,7 @@ rpc.ankr.com
 api.mainnet-beta.solana.com
 api.trongrid.io
 xrplcluster.com
+cronos-pos.org
 
 # exchanges
 api.kraken.com

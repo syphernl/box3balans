@@ -9,7 +9,8 @@ type Tx = typeof transactions.$inferSelect;
 
 /**
  * Return in %: annualised (XIRR) when the money has been in for a year or more, else over the
- * holding period, since annualising a few weeks blows small moves up.
+ * holding period, since annualising a few weeks blows small moves up. For something sold the period
+ * ends with the last sale, not today.
  */
 export interface MoneyWeighted {
   pct: number | null;
@@ -135,11 +136,14 @@ export async function moneyWeightedReturns(
   const solve = <K>(flows: Map<K, CashFlow[]>, values: Map<K, number>) => {
     const out = new Map<K, MoneyWeighted>();
     for (const [k, fs] of flows) {
-      const r = xirr([...fs, { day: today, amount: values.get(k) ?? 0 }]);
+      const value = values.get(k) ?? 0;
       const first = fs.reduce((m, f) => (f.day < m ? f.day : m), today);
-      const years = (Date.parse(today) - Date.parse(first)) / (365 * 86_400_000);
-      const annualised = years >= 1;
-      const v = r == null ? null : annualised ? r : (1 + r) ** years - 1;
+      const lastDay = fs.reduce((m, f) => (f.day > m ? f.day : m), first);
+      // Less than a cent left after money came out: sold.
+      const end = value < 0.005 && fs.some((f) => f.day === lastDay && f.amount > 0) ? lastDay : today;
+      const held = (Date.parse(end) - Date.parse(first)) / 86_400_000;
+      const annualised = held >= 365;
+      const v = xirr([...fs, { day: end, amount: value }], annualised ? 365 : Math.max(held, 1));
       out.set(k, { pct: v == null || !Number.isFinite(v) ? null : Math.round(v * 1e6) / 1e4, annualised });
     }
     return out;

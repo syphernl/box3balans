@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { get, type AttributionNote, type Box3Overview, type Box3Year } from "../api";
+import { get, type Box3Overview, type Box3Year, type ReturnSection, type TaxByCountry, type TaxReturn } from "../api";
 import { Alert, Badge, Button, ButtonLink, Card, Empty, PageHeader, Select, Spinner } from "../components/ui";
 import { countryName, eur } from "../format";
 import { t, tj } from "../i18n";
@@ -8,51 +8,7 @@ import { kindLabel, noteLabel, ownerLabel } from "../labels";
 import { useHousehold } from "../queries";
 import { ActualReturnCard } from "./Box3Actual";
 
-type Section = "bank" | "investments" | "crypto" | "property" | "receivables" | "other" | "green" | "debts";
-
-interface ReturnLine {
-  accountId: number;
-  name: string;
-  kind: string;
-  owner: "self" | "partner" | "joint" | "child";
-  ownerChildId: number | null;
-  foreign: boolean;
-  valueEur: number;
-  countedEur: number;
-  countedPct: string;
-  note?: AttributionNote;
-  details: { name: string; symbol: string; valueEur: number }[];
-  incomeEur?: number;
-  dividendEur?: number;
-  dividendTaxEur?: number;
-  interestTaxEur?: number;
-  interestTaxCountry?: string;
-}
-
-/** Tax withheld in one country, with the gross amount it was withheld on. */
-interface TaxByCountry {
-  country: string;
-  grossEur: number;
-  taxEur: number;
-}
-
-interface TaxReturn {
-  year: number;
-  peildatum: string;
-  partner: boolean;
-  sections: { key: Section; lines: ReturnLine[]; totalEur: number }[];
-  extra: { bankEur: number; otherEur: number; debtsEur: number };
-  dividendTax: {
-    dutchEur: number;
-    dutchGrossEur: number;
-    foreign: TaxByCountry[];
-  };
-  interestTax: TaxByCountry[];
-  actualReturnIn: "return" | "form";
-  warnings: string[];
-}
-
-const TITLE: Record<Section, string> = {
+const TITLE: Record<ReturnSection, string> = {
   bank: t("Bank accounts and other bank balances"),
   investments: t("Shares, bonds and funds"),
   crypto: t("Cryptocurrency"),
@@ -63,7 +19,7 @@ const TITLE: Record<Section, string> = {
   debts: t("Debts"),
 };
 
-const HINT: Record<Section, string> = {
+const HINT: Record<ReturnSection, string> = {
   bank: t("Savings and current accounts, also abroad, and cash a broker keeps at a bank: the balance on 1 January."),
   investments: t("Per broker or investment account, the value of what you held on 1 January."),
   crypto: t("The value on 1 January at the price of the platform you use, per exchange or wallet."),
@@ -76,7 +32,7 @@ const HINT: Record<Section, string> = {
   debts: t("Debts in box 3, not the mortgage on the home you live in: what you owed on 1 January."),
 };
 
-const INCOME: Partial<Record<Section, string>> = {
+const INCOME: Partial<Record<ReturnSection, string>> = {
   bank: t("Interest received"),
   property: t("Rent received"),
   receivables: t("Interest received"),

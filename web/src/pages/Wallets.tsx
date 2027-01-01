@@ -1,6 +1,21 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { del, get, pollUntil, post, put, type ChainInfo, type WalletAddress, type WalletSyncResult } from "../api";
+import {
+  del,
+  get,
+  pollUntil,
+  post,
+  put,
+  type ChainInfo,
+  type Ok,
+  type SyncStarted,
+  type WalletAddress,
+  type WalletAddressAdded,
+  type WalletAddressCreateBody,
+  type WalletAddressUpdateBody,
+  type WalletSyncBody,
+  type WalletSyncResult,
+} from "../api";
 import { Mismatches } from "../components/Mismatches";
 import { SyncCounts } from "../components/SyncCounts";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Spinner } from "../components/ui";
@@ -73,7 +88,7 @@ export function WalletsPage() {
         <Card>
           <Empty title={t("No wallets yet")}>
             {t(
-              "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP or Tron address. History and balances are read from public blockchain explorers.",
+              "Add a Bitcoin, Litecoin or Dogecoin address or xpub, an Ethereum, L2 or BNB Chain address, or a Solana, Cardano, XRP, Tron or Cronos POS address. History and balances are read from public blockchain explorers.",
             )}
           </Empty>
         </Card>
@@ -119,7 +134,7 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
     setError(undefined);
     try {
       // Starts in the background; the page polls while `running` is set.
-      await post("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      await post<SyncStarted, WalletSyncBody>("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -147,7 +162,11 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
       return;
     try {
       await del(`/api/wallets/${w.id}?deleteTransactions=${purge}`);
-      if (!last) await post("/api/wallets/sync", { accountId: group.accountId, chain: group.chain });
+      if (!last)
+        await post<SyncStarted, WalletSyncBody>("/api/wallets/sync", {
+          accountId: group.accountId,
+          chain: group.chain,
+        });
     } catch (err) {
       setError((err as Error).message);
     }
@@ -155,7 +174,8 @@ function WalletGroup({ group, chain }: { group: Group; chain?: ChainInfo }) {
   };
 
   const toggleUnlisted = async () => {
-    for (const w of group.rows) await put(`/api/wallets/${w.id}`, { includeUnlisted: !includeUnlisted });
+    for (const w of group.rows)
+      await put<Ok, WalletAddressUpdateBody>(`/api/wallets/${w.id}`, { includeUnlisted: !includeUnlisted });
     await syncNow();
   };
 
@@ -271,7 +291,11 @@ function AddModal({ chains, onClose }: { chains: ChainInfo[]; onClose: () => voi
   // Other EVM chains the same address can be tracked on.
   const otherEvm = chains.filter((c) => c.evm && c.id !== chain);
   const xpub = info.supportsXpub && looksLikeXpub(address);
-  const wallets = accounts.data?.filter((a) => !a.archived && (a.kind === "wallet" || a.kind === "other")) ?? [];
+  // Not those kept with values per year: imported transactions wouldn't count there.
+  const wallets =
+    accounts.data?.filter(
+      (a) => !a.archived && a.tracking !== "yearly" && (a.kind === "wallet" || a.kind === "other"),
+    ) ?? [];
   const label_ = (id: string) => chains.find((c) => c.id === id)?.label ?? id;
 
   const submit = async (e: FormEvent) => {
@@ -283,14 +307,15 @@ function AddModal({ chains, onClose }: { chains: ChainInfo[]; onClose: () => voi
     try {
       for (const c of targets) {
         setBusy(t("Adding {chain}…", { chain: label_(c) }));
-        const res = await post<{ accountId: number }>("/api/wallets", {
+        // Each field written out, so its name is checked (a conditional spread's aren't); undefined
+        // where it doesn't apply, which JSON leaves out.
+        const res = await post<WalletAddressAdded, WalletAddressCreateBody>("/api/wallets", {
           chain: c,
           address,
           label: label || null,
           scriptType: xpub && scriptType ? scriptType : null,
-          ...(accountId
-            ? { accountId }
-            : { accountName: accountName.trim() || t("{chain} wallet", { chain: info.label }) }),
+          accountId,
+          accountName: accountId ? undefined : accountName.trim() || t("{chain} wallet", { chain: info.label }),
         });
         accountId = res.accountId; // further chains go into the same account
         out.push({ chain: c, result: null });

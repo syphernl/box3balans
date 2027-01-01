@@ -15,6 +15,7 @@ import {
   type TransactionUpdateBody,
   type TransferCreateBody,
   type TransferLegUpdateBody,
+  type TransferUnlinked,
   type TxType,
 } from "../api";
 import {
@@ -82,6 +83,8 @@ export function TransactionsPage() {
     accountId: search.get("accountId") ?? "",
     assetId: search.get("assetId") ?? "",
     type: search.get("type") ?? "",
+    from: search.get("from") ?? "",
+    to: search.get("to") ?? "",
     q: search.get("q") ?? "",
   });
   const [page, setPage] = useState(0);
@@ -164,7 +167,7 @@ export function TransactionsPage() {
         <Select
           value={filters.type}
           onChange={(e) => setFilter("type", e.target.value)}
-          className="sm:max-w-40"
+          className="col-span-2 sm:max-w-40"
           aria-label={t("Type")}
         >
           <option value="">{t("All types")}</option>
@@ -174,6 +177,28 @@ export function TransactionsPage() {
             </option>
           ))}
         </Select>
+        {/* Together, so they move to the next line as one. */}
+        <div className="col-span-2 grid grid-cols-2 gap-2 sm:w-82">
+          <div className="flex flex-col gap-1">
+            <DateInput
+              id="tx-from"
+              value={filters.from}
+              onChange={(iso) => setFilter("from", iso)}
+              max={filters.to || undefined}
+              placeholder={t("From date")}
+              aria-label={t("From date")}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <DateInput
+              id="tx-to"
+              value={filters.to}
+              onChange={(iso) => setFilter("to", iso)}
+              placeholder={t("Up to and including")}
+              aria-label={t("Up to and including")}
+            />
+          </div>
+        </div>
       </div>
 
       <Card padded={false}>
@@ -443,7 +468,7 @@ export function TxModal({
     )
       return;
     try {
-      await post(`/api/transactions/${tx!.id}/unlink`);
+      await post<TransferUnlinked>(`/api/transactions/${tx!.id}/unlink`);
       await invalidate();
       onClose();
     } catch (err) {

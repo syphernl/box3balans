@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import type { FastifyInstance } from "fastify";
+import type * as Contract from "@box3balans/contract";
 import { z } from "zod";
 import {
   backupPath,
@@ -12,34 +13,49 @@ import {
 import { getBackupStatus } from "../backup/status.js";
 import { SESSION_COOKIE } from "../auth/service.js";
 import { HttpError, notInDemo } from "../lib/errors.js";
+import { sends } from "../lib/sent.js";
 import { tr } from "../i18n/index.js";
+
+// What the routes take. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const backupPassphraseBody = z.object({ password: z.string().min(1).max(256) });
+export const backupRestoreBody = z.object({
+  confirm: z.literal("RESTORE"),
+  passphrase: z.string().max(500).optional(),
+  password: z.string().max(256).default(""),
+  code: z.string().trim().max(20).optional(),
+});
 
 export async function backupRoutes(app: FastifyInstance) {
   const { db, config, sync, wallets } = app.deps;
   const dir = config.BACKUP_DIR;
 
-  app.get("/", async () => ({
-    dir,
-    intervalHours: config.BACKUP_INTERVAL_HOURS,
-    keep: config.BACKUP_KEEP,
-    encrypted: !!config.BACKUP_PASSPHRASE,
-    // "file": a passphrase Box3balans made (shown with the password below); "env": your own.
-    passphrase: config.BACKUP_PASSPHRASE_SOURCE ?? null,
-    status: await getBackupStatus(db),
-    backups: listBackups(dir),
-  }));
+  app.get("/", async () =>
+    sends<Contract.BackupList>()({
+      dir,
+      intervalHours: config.BACKUP_INTERVAL_HOURS,
+      keep: config.BACKUP_KEEP,
+      encrypted: !!config.BACKUP_PASSPHRASE,
+      // "file": a passphrase Box3balans made (shown with the password below); "env": your own.
+      passphrase: config.BACKUP_PASSPHRASE_SOURCE ?? null,
+      status: await getBackupStatus(db),
+      backups: listBackups(dir),
+    }),
+  );
 
   // The passphrase backups are encrypted with, for the user's password manager; it takes the password.
   app.post("/passphrase", { config: { rateLimit: { max: 5, timeWindow: "5 minutes" } } }, async (req) => {
     if (config.DEMO) throw notInDemo();
-    const { password } = z.object({ password: z.string().min(1).max(256) }).parse(req.body);
+    const { password } = backupPassphraseBody.parse(req.body);
     await app.identity.checkPassword(req.user!.id, password);
     if (!config.BACKUP_PASSPHRASE) throw new HttpError(404, tr("Backups aren't encrypted"));
-    return { passphrase: config.BACKUP_PASSPHRASE, source: config.BACKUP_PASSPHRASE_SOURCE ?? null };
+    return sends<Contract.BackupPassphrase>()({
+      passphrase: config.BACKUP_PASSPHRASE,
+      source: config.BACKUP_PASSPHRASE_SOURCE ?? null,
+    });
   });
 
   app.post("/", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async () =>
-    writeBackupFile(db, dir, "manual", config.BACKUP_PASSPHRASE),
+    sends<Contract.BackupInfo>()(await writeBackupFile(db, dir, "manual", config.BACKUP_PASSPHRASE)),
   );
 
   app.get("/:name", async (req, reply) => {
@@ -63,14 +79,7 @@ export async function backupRoutes(app: FastifyInstance) {
     // The demo's user has a password nobody knows, and the demo keeps nothing anyway.
     if (config.DEMO) throw notInDemo();
     const { name } = z.object({ name: z.string() }).parse(req.params);
-    const body = z
-      .object({
-        confirm: z.literal("RESTORE"),
-        passphrase: z.string().max(500).optional(),
-        password: z.string().max(256).default(""),
-        code: z.string().trim().max(20).optional(),
-      })
-      .safeParse(req.body);
+    const body = backupRestoreBody.safeParse(req.body);
     if (!body.success) throw new HttpError(400, tr("Type RESTORE to confirm"));
     // A restore brings back the user as it was in the backup: an older password, or two-step
     // verification off. So it takes what turning that off takes, not just a session: the password
@@ -105,7 +114,7 @@ export async function backupRoutes(app: FastifyInstance) {
       const counts = await restoreBackup(db, backup);
       // Sessions are not part of a backup, so everyone (including this browser) is signed out.
       reply.clearCookie(SESSION_COOKIE, { path: "/" });
-      return { ok: true, restoredFrom: name, safetyBackup: safety.name, counts };
+      return sends<Contract.BackupRestored>()({ ok: true, restoredFrom: name, safetyBackup: safety.name, counts });
     } catch (err) {
       throw new HttpError(400, tr("Restore failed, nothing was changed: {error}", { error: (err as Error).message }));
     }

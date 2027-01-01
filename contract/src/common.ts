@@ -23,6 +23,9 @@ export type AccountKind =
   | "debt"
   | "insurance";
 
+/** The kinds of account only kept as values per year, never with transactions. */
+export type YearlyOnlyKind = Extract<AccountKind, "property" | "receivable" | "debt" | "insurance">;
+
 /** Whose an account is, for box 3: yours, your partner's, the two of you together, or a child's. */
 export type AccountOwner = "self" | "partner" | "joint" | "child";
 

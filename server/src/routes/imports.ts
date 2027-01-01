@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type * as Contract from "@box3balans/contract";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -113,7 +113,8 @@ async function initialMapping(
   return { mapping: mappingSchema.parse({ skipRows, columns, typeMode, typeValues }), preset: null };
 }
 
-const uploadBody = z.object({
+// What the routes take. A type test keeps each equal to the contract's type (test/contract.test.ts).
+export const uploadBody = z.object({
   fileName: z.string().trim().min(1).max(200),
   content: z.string().min(1).max(MAX_FILE_BYTES),
   // Read the file as it is, even when it's a known export.
@@ -121,12 +122,12 @@ const uploadBody = z.object({
   // The text of a PDF statement (read in the browser), its pages apart by form feeds.
   pdf: z.boolean().optional(),
 });
-const planBody = z.object({
+export const planBody = z.object({
   uploadId: z.string().uuid(),
   accountId: z.number().int().positive(),
   mapping: mappingSchema,
 });
-const commitBody = planBody.extend({ include: z.array(z.number().int().positive()).max(100_000).default([]) });
+export const commitBody = planBody.extend({ include: z.array(z.number().int().positive()).max(100_000).default([]) });
 // A type test keeps it equal to the contract's type (test/contract.test.ts).
 export const statementBody = z.object({
   uploadId: z.string().uuid(),
@@ -135,14 +136,14 @@ export const statementBody = z.object({
 });
 
 // A format to share: the mapping the user set up, and what to call it.
-const contributionBody = planBody.extend({
+export const contributionBody = planBody.extend({
   provider: z.string().trim().min(1).max(60),
   export: z.string().trim().max(300).default(""),
   // Kept values to make up as well, as "kind:value".
   replace: z.array(z.string().max(500)).max(1000).default([]),
 });
 
-const presetBody = z.object({
+export const presetBody = z.object({
   name: z.string().trim().min(1).max(60),
   headers: z.array(z.string().max(500)).max(500),
   mapping: mappingSchema,
@@ -183,7 +184,9 @@ export async function importRoutes(app: FastifyInstance) {
     return TEMPLATE_CSV + "\r\n";
   });
 
-  app.post("/import/upload", { bodyLimit: MAX_FILE_BYTES * 2 }, async (req) => {
+  // The file read: a statement of positions, a known export converted to the template, or a CSV file
+  // to map, each with what the page needs of it.
+  const read = async (req: FastifyRequest) => {
     const { fileName, content, raw, pdf } = uploadBody.parse(req.body);
     if (content.includes("\u0000")) throw new HttpError(400, tr("That isn't a CSV text file"));
     const id = randomUUID();
@@ -235,7 +238,11 @@ export async function importRoutes(app: FastifyInstance) {
     }
     keep(content, [], undefined, undefined, !pdf);
     return { uploadId: id, fileName, format: null, ...(await initialMapping(db, content)) };
-  });
+  };
+
+  app.post("/import/upload", { bodyLimit: MAX_FILE_BYTES * 2 }, async (req) =>
+    sends<Contract.Upload>()(await read(req)),
+  );
 
   app.post("/import/preview", async (req) => {
     const b = planBody.parse(req.body);
@@ -244,11 +251,11 @@ export async function importRoutes(app: FastifyInstance) {
       const plan = await planImport(deps, u.content, b.accountId, b.mapping);
       // A statement that starts with what the account already held: is that in Box3balans?
       const opening = u.opening ? await checkOpening(db, b.accountId, u.opening) : null;
-      return {
+      return sends<Contract.Plan>()({
         ...plan,
         warnings: [...u.notes, ...(opening && !opening.matches ? [opening.message] : []), ...plan.warnings],
         checks: opening?.matches ? [opening.message] : [],
-      };
+      });
     } catch (err) {
       if ((err as Error).message === "Unknown account") throw new HttpError(400, tr("Unknown account"));
       throw err;
@@ -270,7 +277,7 @@ export async function importRoutes(app: FastifyInstance) {
     if (result.createdAssetIds.length) await prices.refreshAll(result.createdAssetIds).catch(() => undefined);
     backfill.request();
     uploads.delete(b.uploadId);
-    return { ...result, transfersMatched };
+    return sends<Contract.CommitResult>()({ ...result, transfersMatched });
   });
 
   // A file to share the format of (ADR 0012): the mapping with a made-up sample, for the user to check
@@ -282,16 +289,18 @@ export async function importRoutes(app: FastifyInstance) {
       throw new HttpError(400, tr("A format can only be shared for a CSV file Box3balans doesn't read by itself"));
     const [account] = await db.select({ kind: accounts.kind }).from(accounts).where(eq(accounts.id, b.accountId));
     if (!account) throw new HttpError(400, tr("Unknown account"));
-    return csvContribution({
-      content: u.content,
-      mapping: b.mapping,
-      account: account.kind,
-      provider: b.provider,
-      export: b.export,
-      avoid: await personalNames(db),
-      replace: b.replace,
-      version: APP_VERSION,
-    });
+    return sends<Contract.CsvContribution>()(
+      csvContribution({
+        content: u.content,
+        mapping: b.mapping,
+        account: account.kind,
+        provider: b.provider,
+        export: b.export,
+        avoid: await personalNames(db),
+        replace: b.replace,
+        version: APP_VERSION,
+      }),
+    );
   });
 
   // A statement of positions on a day: kept per account and checked against the transactions.
@@ -323,7 +332,7 @@ export async function importRoutes(app: FastifyInstance) {
     const presets = (await getPresets(db)).filter((x) => x.name !== p.name);
     presets.push({ name: p.name, signature: headerSignature(p.headers), mapping: p.mapping });
     await savePresets(db, presets.slice(-50));
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 
   app.delete("/import/presets/:name", async (req) => {
@@ -332,7 +341,7 @@ export async function importRoutes(app: FastifyInstance) {
       db,
       (await getPresets(db)).filter((x) => x.name !== name),
     );
-    return { ok: true };
+    return sends<Contract.Ok>()({ ok: true });
   });
 
   app.get("/imports", async () => {
@@ -351,7 +360,7 @@ export async function importRoutes(app: FastifyInstance) {
       .from(imports)
       .innerJoin(accounts, eq(accounts.id, imports.accountId))
       .orderBy(desc(imports.createdAt));
-    return rows;
+    return sends<Contract.PastImport[]>()(rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })));
   });
 
   // Undo: deletes the import's transactions. Exchange or wallet rows that were linked to them as a
@@ -384,6 +393,6 @@ export async function importRoutes(app: FastifyInstance) {
     await audit(db, "import", id, "delete", { ...imp, transactions: rows.length }, null);
     if (partners.length) await matchTransfers(db);
     backfill.request();
-    return { ok: true, deleted: rows.length, unlinked: partners.length };
+    return sends<Contract.ImportUndone>()({ ok: true, deleted: rows.length, unlinked: partners.length });
   });
 }

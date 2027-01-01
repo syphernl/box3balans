@@ -28,7 +28,7 @@ The full README in English is [README.en.md](README.en.md), and every document h
 ## Wat het kan
 
 - **Overzicht:** vermogen door de tijd, de verdeling over beleggingssoorten, posities en rekeningen, en per positie de kostprijs en het gerealiseerde en ongerealiseerde resultaat.
-- **Transacties** met de hand, via een **CSV-import** van vrijwel elke broker of beurs (exports van onder meer DEGIRO, Bitvavo, Crypto.com, eToro, Rabobank Beleggen, Trade Republic, Trading 212, Lightyear en Scalable Capital worden vanzelf herkend), via **koppelingen** met Bitvavo, Kraken, Coinbase, Bitpanda, Bitstamp, Bybit en Interactive Brokers, en voor **wallets** op adres: Bitcoin, Ethereum en L2's, BNB Chain, Solana, Cardano, Dogecoin, Litecoin, XRP en Tron.
+- **Transacties** met de hand, via een **CSV-import** van vrijwel elke broker of beurs (exports van onder meer DEGIRO, Bitvavo, Crypto.com, eToro, Rabobank Beleggen, Trade Republic, Trading 212, Lightyear en Scalable Capital worden vanzelf herkend), via **koppelingen** met Bitvavo, Kraken, Coinbase, Bitpanda, Bitstamp, Bybit en Interactive Brokers, en voor **wallets** op adres: Bitcoin, Ethereum en L2's, BNB Chain, Solana, Cardano, Dogecoin, Litecoin, XRP, Tron en Cronos POS.
 - **Edelmetaal:** munten en baren met gewicht, zuiverheid, foto's en een printbare inventaris (bijvoorbeeld voor je inboedelverzekering).
 - **Rendement:** tijd- en geldgewogen rendement tegen een benchmark, een kostenoverzicht en verwachte dividenden.
 - **Box 3 voor je hele huishouden:** jij, je fiscale partner en minderjarige kinderen; spaarrekeningen, beleggingen, een tweede of verhuurde woning, uitgeleend geld en schulden. Per rekening houd je transacties bij, of alleen de waarde op 1 januari, die je ook uit de export van je bank kunt laten halen. Per jaar het forfaitaire stelsel (met de afronding van de Belastingdienst), je **werkelijk rendement** voor de tegenbewijsregeling, een overzicht **voor de aangifte** in de volgorde waarin je het invult, en een vooruitblik op het stelsel dat voorgesteld is vanaf 2029. Een startwizard helpt je in vier stappen op weg.
@@ -267,7 +267,7 @@ Welk bestand je per bank kiest, en hoe je aanbieders zonder bruikbare export bij
 
 #### Jaaroverzicht als pdf
 
-Bij elke rekening met waarden per jaar, behalve een woning, leest _Jaaroverzicht (pdf) inlezen_ het jaaroverzicht van je bank, broker of platform. De pdf wordt in je browser gelezen en niet bewaard ([ADR 0009](docs/adr/0009-pdf-lezen-in-de-browser.md)). De jaaroverzichten van ING en Ayvens Bank en het rekeningoverzicht van Goldrepublic worden herkend; bij andere aanbieders biedt Box3balans de bedragen naast een peildatum of een woord als _beginwaarde_ aan, en vink je zelf aan wat klopt. Meer: [Gegevens binnenhalen](docs/importeren.md#jaaroverzicht-als-pdf).
+Bij elke rekening met waarden per jaar, behalve een woning, leest _Jaaroverzicht (pdf) inlezen_ het jaaroverzicht van je bank, broker of platform. De pdf wordt in je browser gelezen en niet bewaard ([ADR 0009](docs/adr/0009-pdf-lezen-in-de-browser.md)). De jaaroverzichten van ING, Rabobank en Ayvens Bank en het rekeningoverzicht van Goldrepublic worden herkend; bij andere aanbieders biedt Box3balans de bedragen naast een peildatum of een woord als _beginwaarde_ aan, en vink je zelf aan wat klopt. Meer: [Gegevens binnenhalen](docs/importeren.md#jaaroverzicht-als-pdf).
 
 **Help een overzicht of export herkennen.** Kent Box3balans je jaaroverzicht of de CSV van je broker nog niet, dan maakt _Help anderen dit … in te lezen_ een bestand om te delen, zonder je gegevens:
 
@@ -288,7 +288,7 @@ De lijst met herkende exports, welk bestand je per aanbieder kiest en hoe de imp
 
 ### Wallets (eigen beheer, op adres)
 
-**Wallets** volgt adressen alleen-lezen via openbare blockchainverkenners: Bitcoin (ook xpub), Ethereum en L2's, BNB Chain (met een gratis Ankr-sleutel), Solana, Cardano, Dogecoin, Litecoin, XRP en Tron. Box3balans vraagt nooit om je seed phrase of privésleutels. Per keten wat er gelezen wordt, en hoe een synchronisatie werkt: zie [Gegevens binnenhalen](docs/importeren.md#wallets-eigen-beheer-op-adres).
+**Wallets** volgt adressen alleen-lezen via openbare blockchainverkenners: Bitcoin (ook xpub), Ethereum en L2's, BNB Chain (met een gratis Ankr-sleutel), Solana, Cardano, Dogecoin, Litecoin, XRP, Tron en Cronos POS. Box3balans vraagt nooit om je seed phrase of privésleutels. Per keten wat er gelezen wordt, en hoe een synchronisatie werkt: zie [Gegevens binnenhalen](docs/importeren.md#wallets-eigen-beheer-op-adres).
 
 ### Box 3
 

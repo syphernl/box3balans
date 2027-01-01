@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NetworkDestination, NetworkInfo, NetworkOff, NetworkOffBody } from "../api";
+import { reply } from "../test/api";
 import { showPage } from "../test/pages";
 import { NetworkPage } from "./Network";
 
@@ -11,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const destination = (id: string, purpose: string) => ({
+const destination = (id: string, purpose: string): NetworkDestination => ({
   id,
   purpose,
   sends: "Een tickersymbool",
@@ -20,10 +22,10 @@ const destination = (id: string, purpose: string) => ({
 });
 
 /** A server with three switchable sources and one that isn't; PUT /api/network/off changes what GET returns. */
-function showNetwork(off: string[] = [], put?: (body: { off: string[] }) => unknown) {
+function showNetwork(off: string[] = [], put?: (body: NetworkOffBody) => Response) {
   let current = off;
   const api = showPage("/network", "network", <NetworkPage />, {
-    "GET /api/network": () => ({
+    "GET /api/network": reply<NetworkInfo>(() => ({
       destinations: [
         destination("prices", "Koersen"),
         destination("rates", "Wisselkoersen"),
@@ -36,12 +38,12 @@ function showNetwork(off: string[] = [], put?: (body: { off: string[] }) => unkn
       daily: [],
       recent: [],
       blocked: [],
-    }),
-    "PUT /api/network/off": (body: { off: string[] }) => {
+    })),
+    "PUT /api/network/off": reply<NetworkOff, NetworkOffBody>((body) => {
       if (put) return put(body);
       current = body.off;
       return { off: current };
-    },
+    }),
   });
   const sent = () => api.requests.filter((r) => r.method === "PUT" && r.url === "/api/network/off").map((r) => r.body);
   return { api, sent };

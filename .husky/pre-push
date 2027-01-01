@@ -1,2 +1,4 @@
-# The tests (about half a minute) run before a push rather than on every commit.
-npm test
+# The tests run before a push rather than on every commit. The server's run on
+# at most 4 workers: with one per core, a busy machine (Docker, a build) makes
+# random tests miss their 20 s timeout. CI runs them as usual (npm test).
+npm test -w server -- --maxWorkers=4 && npm test -w web

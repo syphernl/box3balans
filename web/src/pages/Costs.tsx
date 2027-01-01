@@ -2,31 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { get } from "../api";
+import { get, type CostCategory, type Costs, type CostYear } from "../api";
 import { Alert, Card, Empty, Select, Spinner, Stat, Swatch } from "../components/ui";
 import { eur, getLocale, pct } from "../format";
 import { t, tj } from "../i18n";
-
-type Category = "trading" | "network" | "storage" | "account" | "withholding" | "funds" | "premiums";
-
-interface CostYear extends Record<Category, number> {
-  year: number;
-  total: number;
-  avgValueEur: number;
-  pctOfValue: number | null;
-}
-
-interface Costs {
-  years: CostYear[];
-  lines: {
-    year: number;
-    category: Category;
-    accountName: string | null;
-    symbol: string | null;
-    eur: number;
-  }[];
-  fundsWithoutTer: { assetId: number; symbol: string; name: string }[];
-}
 
 // Six groups (trading and account fees are both what the broker charges), each with a fixed colour.
 const GROUPS = [
@@ -36,9 +15,9 @@ const GROUPS = [
   { key: "network", label: t("Network fees"), of: ["network"], color: "var(--series-4)" },
   { key: "storage", label: t("Storage fees"), of: ["storage"], color: "var(--series-5)" },
   { key: "premiums", label: t("Dealer premiums"), of: ["premiums"], color: "var(--series-6)" },
-] as const satisfies readonly { key: string; label: string; of: readonly Category[]; color: string }[];
+] as const satisfies readonly { key: string; label: string; of: readonly CostCategory[]; color: string }[];
 
-const CATEGORY_LABEL: Record<Category, string> = {
+const CATEGORY_LABEL: Record<CostCategory, string> = {
   trading: t("Trading fees"),
   account: t("Account fees"),
   funds: t("Fund running costs (estimate)"),

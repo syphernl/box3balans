@@ -12,6 +12,8 @@ import {
   type AccountYear,
   type AccountYearRow,
   type AccountYearsBody,
+  type Box3Config,
+  type Box3ConfigBody,
   type Box3Overview,
   type Box3Year,
   type Person,
@@ -174,7 +176,7 @@ function FiscalPartnerCard({ partner, year }: { partner: Person; year: number })
     setError(undefined);
     try {
       const situation = current ?? { debtsEur: "0", extraOtherEur: "0", extraBankEur: "0" };
-      await put("/api/box3/config", {
+      await put<Box3Config, Box3ConfigBody>("/api/box3/config", {
         ...config,
         years: { ...config.years, [String(year)]: { ...situation, partner: partnerYear } },
       });

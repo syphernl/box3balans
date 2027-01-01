@@ -2,19 +2,31 @@ import type * as Contract from "@box3balans/contract";
 import { describe, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import type * as schema from "../src/db/schema.js";
-import type { Category } from "../src/domain/box3.js";
-import type { TxType } from "../src/domain/ledger.js";
+import type { Category, configSchema } from "../src/domain/box3.js";
+import type { CostCategory } from "../src/domain/costs.js";
+import type { CostMethod, TxType } from "../src/domain/ledger.js";
 import type { AssetClassKey } from "../src/domain/portfolio.js";
 import type { Language } from "../src/domain/settings.js";
+import type { ReturnSection } from "../src/domain/taxReturn.js";
+import type { AuditAction, AuditEntity } from "../src/lib/audit.js";
+import type { YEARLY_ONLY_KIND_LIST } from "../src/domain/yearly.js";
+import type { mappingSchema } from "../src/import/mapping.js";
 import type { YearField } from "../src/import/yearStatement.js";
 import type * as Accounts from "../src/routes/accounts.js";
+import type * as Analytics from "../src/routes/analytics.js";
 import type * as Assets from "../src/routes/assets.js";
+import type * as Attention from "../src/routes/attention.js";
 import type * as Auth from "../src/routes/auth.js";
+import type * as Backups from "../src/routes/backups.js";
 import type * as Household from "../src/routes/household.js";
 import type * as Imports from "../src/routes/imports.js";
 import type * as Integrations from "../src/routes/integrations.js";
 import type * as Metals from "../src/routes/metals.js";
+import type * as Network from "../src/routes/network.js";
+import type * as Returns from "../src/routes/returns.js";
 import type * as Transactions from "../src/routes/transactions.js";
+import type * as Updates from "../src/routes/updates.js";
+import type * as Wallets from "../src/routes/wallets.js";
 
 // The contract's types against the server's own (ADR 0014). Checked by `npm run typecheck`: running
 // these tests only shows that they compile. Each comparison goes both ways, so a word added on one
@@ -40,6 +52,12 @@ describe("the words the whole API shares", () => {
     expectTypeOf<Contract.YearField>().toEqualTypeOf<YearField>();
     expectTypeOf<Contract.Box3Category>().toEqualTypeOf<Category>();
     expectTypeOf<Contract.Lang>().toEqualTypeOf<Language>();
+    expectTypeOf<Contract.CostMethod>().toEqualTypeOf<CostMethod>();
+    expectTypeOf<Contract.CostCategory>().toEqualTypeOf<CostCategory>();
+    expectTypeOf<Contract.ReturnSection>().toEqualTypeOf<ReturnSection>();
+    expectTypeOf<Contract.ActivityEntity>().toEqualTypeOf<AuditEntity>();
+    expectTypeOf<Contract.ActivityAction>().toEqualTypeOf<AuditAction>();
+    expectTypeOf<Contract.YearlyOnlyKind>().toEqualTypeOf<(typeof YEARLY_ONLY_KIND_LIST)[number]>();
   });
 });
 
@@ -100,5 +118,50 @@ describe("what the requests carry", () => {
     expectTypeOf<z.input<typeof Integrations.integrationCreateBody>>().toEqualTypeOf<Contract.IntegrationCreateBody>();
     expectTypeOf<z.input<typeof Integrations.integrationUpdateBody>>().toEqualTypeOf<Contract.IntegrationUpdateBody>();
     expectTypeOf<z.input<typeof Imports.statementBody>>().toEqualTypeOf<Contract.StatementBody>();
+  });
+
+  it("imports", () => {
+    expectTypeOf<z.input<typeof mappingSchema>>().toEqualTypeOf<Contract.ImportMappingBody>();
+    expectTypeOf<z.output<typeof mappingSchema>>().toEqualTypeOf<Contract.ImportMapping>();
+    expectTypeOf<z.input<typeof Imports.uploadBody>>().toEqualTypeOf<Contract.UploadBody>();
+    expectTypeOf<z.input<typeof Imports.planBody>>().toEqualTypeOf<Contract.PlanBody>();
+    expectTypeOf<z.input<typeof Imports.commitBody>>().toEqualTypeOf<Contract.CommitBody>();
+    expectTypeOf<z.input<typeof Imports.contributionBody>>().toEqualTypeOf<Contract.ContributionBody>();
+    expectTypeOf<z.input<typeof Imports.presetBody>>().toEqualTypeOf<Contract.PresetBody>();
+  });
+
+  it("wallets", () => {
+    expectTypeOf<z.input<typeof Wallets.walletAddressCreateBody>>().toEqualTypeOf<Contract.WalletAddressCreateBody>();
+    expectTypeOf<z.input<typeof Wallets.walletAddressUpdateBody>>().toEqualTypeOf<Contract.WalletAddressUpdateBody>();
+    expectTypeOf<z.input<typeof Wallets.walletSyncBody>>().toEqualTypeOf<Contract.WalletSyncBody>();
+  });
+
+  it("analysis", () => {
+    expectTypeOf<z.input<typeof Analytics.appSettingsBody>>().toEqualTypeOf<Contract.AppSettingsBody>();
+  });
+
+  it("box 3", () => {
+    expectTypeOf<z.input<typeof configSchema>>().toEqualTypeOf<Contract.Box3ConfigBody>();
+  });
+
+  it("attention", () => {
+    expectTypeOf<z.input<typeof Attention.issueDismissBody>>().toEqualTypeOf<Contract.IssueDismissBody>();
+  });
+
+  it("backups", () => {
+    expectTypeOf<z.input<typeof Backups.backupPassphraseBody>>().toEqualTypeOf<Contract.BackupPassphraseBody>();
+    expectTypeOf<z.input<typeof Backups.backupRestoreBody>>().toEqualTypeOf<Contract.BackupRestoreBody>();
+  });
+
+  it("updates", () => {
+    expectTypeOf<z.input<typeof Updates.updateCheckBody>>().toEqualTypeOf<Contract.UpdateCheckBody>();
+  });
+
+  it("network", () => {
+    expectTypeOf<z.input<typeof Network.networkOffBody>>().toEqualTypeOf<Contract.NetworkOffBody>();
+  });
+
+  it("returns", () => {
+    expectTypeOf<z.input<typeof Returns.benchmarkBody>>().toEqualTypeOf<Contract.BenchmarkBody>();
   });
 });

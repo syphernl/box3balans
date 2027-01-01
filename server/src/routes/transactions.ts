@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type * as Contract from "@box3balans/contract";
-import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/client.js";
 import { accounts, assets, syncIgnored, transactions } from "../db/schema.js";
@@ -14,7 +14,7 @@ import { currencyCode, decimalString, idParam, isoDay } from "../lib/validation.
 import type { FxService } from "../prices/fx.js";
 import { AssetResolver } from "../sync/assets.js";
 import { HistoryService } from "../prices/history.js";
-import { localDay } from "../lib/time.js";
+import { fromLocal, localDay } from "../lib/time.js";
 import { tr } from "../i18n/index.js";
 
 const TX_TYPES = [
@@ -99,6 +99,12 @@ const listQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+/** The start of a day (or `plus` days later) on the user's calendar, as the list shows it. */
+function dayStart(day: string, plus = 0): Date {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  return fromLocal(y, m, d + plus, 0);
+}
+
 async function resolveFx(fx: FxService, currency: string, at: Date, given?: string): Promise<string> {
   if (given) return given;
   if (currency === "EUR") return "1";
@@ -145,8 +151,8 @@ export async function transactionRoutes(app: FastifyInstance) {
     if (q.accountId) conds.push(eq(transactions.accountId, q.accountId));
     if (q.assetId) conds.push(eq(transactions.assetId, q.assetId));
     if (q.type) conds.push(eq(transactions.type, q.type));
-    if (q.from) conds.push(gte(transactions.occurredAt, new Date(`${q.from}T00:00:00Z`)));
-    if (q.to) conds.push(lte(transactions.occurredAt, new Date(`${q.to}T23:59:59.999Z`)));
+    if (q.from) conds.push(gte(transactions.occurredAt, dayStart(q.from)));
+    if (q.to) conds.push(lt(transactions.occurredAt, dayStart(q.to, 1)));
     if (q.q) {
       const like = `%${q.q.replace(/[%_\\]/g, "\\$&")}%`;
       conds.push(
