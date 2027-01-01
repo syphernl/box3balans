@@ -66,6 +66,8 @@ For every account with values per year, except a home, _Read a year statement (P
 
 **ING's annual statement** is recognised: choose the account from the statement (current, savings or credit card account) and the balances on 1 January and 31 December and the interest are ticked right away. For a debt, such as a credit card, the balance goes in as what you owe. For a current account, check the balance: for one user ING's annual statement differed there from ING's own statements and export (the savings account matched). The bank export gives the balance as it is on your statements.
 
+**Rabobank's annual statement** (Financieel Jaaroverzicht) is recognised in the same way: per current, savings or credit card account the balances on 1 January and 31 December and the interest received. Interest paid (on an overdraft) isn't included.
+
 **Goldrepublic's account statement** over a whole year is recognised too: the total on 1 January and on 31 December, the deposits, the withdrawals and the costs (storage, transaction and handling costs) are ticked right away. If you want the purchases and sales themselves, read the same PDF in under [CSV import](#csv-import).
 
 Box3balans looks for amounts next to a reference date ("1 januari 2025", "31-12-2024") and next to words such as _beginwaarde_, _eindwaarde_, _dividend_, _rente_, _inleg_, _onttrekkingen_ and _kosten_ (starting value, end value, dividend, interest, deposits, withdrawals, costs). An amount on 31 December is the value on 1 January of the next year. Per amount you choose whether it's right and which column it belongs in. A PDF without text (a scan) or with a password can't be read.
